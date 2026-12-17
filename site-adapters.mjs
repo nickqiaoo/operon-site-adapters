@@ -64270,7 +64270,7 @@ var OperonPage = class extends CDPBasePage {
     return this.capture?.read(Boolean(options?.retainIncomplete)) ?? [];
   }
 };
-async function withSession(entry, browser, bridge, binding, action, manual = false) {
+async function withSession(entry, browser, bridge, binding, action, manual = false, beforeOpen) {
   const write = entry.access === "write";
   const persistent = entry.siteSession === "persistent";
   const keys = [];
@@ -64290,6 +64290,8 @@ async function withSession(entry, browser, bridge, binding, action, manual = fal
   let succeeded = false;
   try {
     signal?.throwIfAborted();
+    await beforeOpen?.();
+    signal?.throwIfAborted();
     if (persistent) {
       const saved3 = cache.get(entry.site);
       cache.delete(entry.site);
@@ -64303,7 +64305,11 @@ async function withSession(entry, browser, bridge, binding, action, manual = fal
     signal?.removeEventListener("abort", cancel);
     try {
       const saved3 = await page2.finish(succeeded && (persistent || manual) && !signal?.aborted);
-      if (saved3 && persistent && !manual) cache.set(entry.site, saved3);
+      if (saved3) {
+        await bridge.mark?.(saved3.tab, manual ? "deliverable" : "handoff").catch(() => {
+        });
+        if (persistent && !manual) cache.set(entry.site, saved3);
+      }
     } finally {
       for (const key of keys) busy.delete(key);
     }
@@ -64386,6 +64392,19 @@ async function invoke(entry, id, options) {
     bridge,
     binding,
     async (page2) => {
+      if (typeof command13.navigateBefore === "string") await page2.goto(command13.navigateBefore);
+      const result = await runCommand(command13, page2, args, false);
+      if (id === "xiaohongshu.search" && Array.isArray(result)) {
+        return result.map(({ author_url, published_at, ...row }) => ({
+          ...row,
+          authorUrl: author_url,
+          publishedAt: published_at
+        }));
+      }
+      return result;
+    },
+    args.manual === true,
+    async () => {
       if (entry.access === "write") {
         if (id === "twitter.postThread" && typeof args.file === "string") {
           if (args.text != null) throw new ArgumentError("Choose text or file");
@@ -64404,18 +64423,7 @@ async function invoke(entry, id, options) {
         await bridge.transfer("https://" + entry.domain, "upload");
       }
       executionSignal()?.throwIfAborted();
-      if (typeof command13.navigateBefore === "string") await page2.goto(command13.navigateBefore);
-      const result = await runCommand(command13, page2, args, false);
-      if (id === "xiaohongshu.search" && Array.isArray(result)) {
-        return result.map(({ author_url, published_at, ...row }) => ({
-          ...row,
-          authorUrl: author_url,
-          publishedAt: published_at
-        }));
-      }
-      return result;
-    },
-    args.manual === true
+    }
   );
 }
 function createSite(raw, site) {
