@@ -1,5 +1,5 @@
 /**
- * @operon/site-adapters
+ * operon-site-adapters
  *
  * Typed site functions and usage guides for Operon agents.
  * Import from operonrepl via `nodeRepl.env.OPERON_SITE_ADAPTERS_PATH`.

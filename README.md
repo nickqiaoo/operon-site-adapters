@@ -1,6 +1,6 @@
 # Operon Site Adapters
 
-Standalone site commands for Operon's in-app browser, Chrome and public HTTP APIs. Operon supplies the trusted browser bridge, the conversation identity and the approval dialog. The signed distribution contains its own command index and agent skill. No Chrome extension is needed for in-app browser calls.
+Standalone site commands for Operon's in-app browser, Chrome and public HTTP APIs. Operon supplies the trusted browser bridge, the conversation identity and the approval dialog. The npm package contains its own command index and agent skill. No Chrome extension is needed for in-app browser calls.
 
 ## Usage
 
@@ -29,13 +29,20 @@ Use Node 24 and run `npm ci`, `npm run typecheck`, `npm test` and `npm run build
 
 - Run `npm run sync` to propose an update or pass `-- --ref <commit>` to select one.
 - Run `npm run sync -- --locked --check` to reproduce the pin. Add `--source /path/to/OpenCLI` to work offline.
-- Review the diff including permissions, all new writes, browser methods, network and file access. Patch conflicts require human review. The weekly workflow pushes a review branch and includes a link to create a PR in its job summary. It cannot sign releases.
+- Review the diff including permissions, all new writes, browser methods, network and file access. Patch conflicts require human review. The weekly workflow pushes a review branch and includes a link to create a PR in its job summary. It does not publish packages.
 
-## Signed distribution
+## npm distribution
 
-Use a fresh version in package.json and its lockfile, commit the reviewed source, and run `npm run prepare:release`. The Ed25519 private key is supplied as a file via OPERON_ADAPTER_SIGNING_KEY or the maintainer's local configuration. Never commit it. Publish only the three files in dist/ at the root of the **dist-v1** branch. Keep that branch fast-forward only. The signed manifest covers the source commit, version, protocol and both SHA-256 hashes. The corresponding public key is pinned in Operon.
+Install a pinned version with `npm install --save-exact operon-site-adapters`. The package exports a self-contained ESM entry and `operon-site-adapters/SKILL.md`. The host copies both at build time and authorizes the module in its own execution environment. Running the app requires no registry access or separate adapter installer.
 
-Operon checks the channel when a browser backend is enabled. A failed download or invalid signature leaves the last verified installation available. A running REPL keeps its current module until the kernel is restarted. To restore older code, review it and sign it under a new, higher version.
+```js
+import * as adapters from "operon-site-adapters"
+
+console.log(adapters.help("twitter/post"))
+console.log(await adapters.twitter.post({ text: "Preview only" }))
+```
+
+For a release, bump the version and lockfile, run the checks above, then run `npm pack`. The prepack hook verifies the snapshot and builds the package. Inspect and test the tarball before publishing it with `npm publish <tarball> --access public`. Update the consuming app's exact version and lockfile together. A package release has no effect on already installed applications.
 
 ## License
 
