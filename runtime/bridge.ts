@@ -21,6 +21,7 @@ export interface BridgeCookie {
 }
 
 export interface SiteAdapterBridge {
+  mark?(tab: SiteBrowserTab, status: "handoff" | "deliverable"): Promise<void>
   confirmWrite(command: string, details: Record<string, unknown>): Promise<void>
   upload(tab: SiteBrowserTab, origin: string, paths: string[], selector: string): Promise<void>
   insertText(tab: SiteBrowserTab, text: string): Promise<void>

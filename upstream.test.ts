@@ -30,6 +30,7 @@ function harness(owner = "chat-A", backend = "iab") {
   const binding = { owner, backend, type: backend, open }
   const bridge: SiteAdapterBridge = {
     bind: () => binding,
+    mark: vi.fn(async () => {}),
     evaluate: vi.fn(),
     addInitScript: vi.fn(),
     removeInitScript: vi.fn(),
@@ -148,6 +149,22 @@ describe("adapter tab ownership", () => {
       await expect(page.selectTab("unknown")).rejects.toThrow("Unowned")
     })
     expect(a.open).toHaveBeenCalledOnce()
+  })
+
+  it("leaves the identity tab alone when login is declined and hands manual work to the user", async () => {
+    const { browser, bridge, binding, tabs, open } = harness()
+    const run = () => withSession(persistent, browser, bridge, binding, page => page.goto(url))
+    await run()
+    expect(bridge.mark).toHaveBeenCalledWith(tabs[0], "handoff")
+    await expect(sa.xiaohongshu.login({ browser, execute: true })).rejects.toThrow("Declined")
+    expect(tabs[0].close).not.toHaveBeenCalled()
+    await run()
+    expect(open).toHaveBeenCalledOnce()
+    await withSession(persistent, browser, bridge, binding, page => page.goto(url), true)
+    expect(bridge.mark).toHaveBeenLastCalledWith(tabs[0], "deliverable")
+    await run()
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(tabs[0].close).not.toHaveBeenCalled()
   })
 
   it("closes on cancellation and never evaluates on a redirected write target", async () => {

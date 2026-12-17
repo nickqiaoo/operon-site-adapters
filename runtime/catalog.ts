@@ -103,6 +103,19 @@ async function invoke(entry: Entry, id: string, options: InvokeOptions) {
     bridge,
     binding,
     async (page) => {
+      if (typeof command.navigateBefore === "string") await page.goto(command.navigateBefore)
+      const result = await runCommand(command, page, args, false)
+      if (id === "xiaohongshu.search" && Array.isArray(result)) {
+        return result.map(({ author_url, published_at, ...row }) => ({
+          ...row,
+          authorUrl: author_url,
+          publishedAt: published_at,
+        }))
+      }
+      return result
+    },
+    args.manual === true,
+    async () => {
       if (entry.access === "write") {
         if (id === "twitter.postThread" && typeof args.file === "string") {
           if (args.text != null) throw new ArgumentError("Choose text or file")
@@ -122,18 +135,7 @@ async function invoke(entry: Entry, id: string, options: InvokeOptions) {
         await bridge.transfer("https://" + entry.domain, "upload")
       }
       executionSignal()?.throwIfAborted()
-      if (typeof command.navigateBefore === "string") await page.goto(command.navigateBefore)
-      const result = await runCommand(command, page, args, false)
-      if (id === "xiaohongshu.search" && Array.isArray(result)) {
-        return result.map(({ author_url, published_at, ...row }) => ({
-          ...row,
-          authorUrl: author_url,
-          publishedAt: published_at,
-        }))
-      }
-      return result
     },
-    args.manual === true,
   )
 }
 

@@ -219,6 +219,7 @@ export async function withSession<T>(
   binding: Binding,
   action: (page: OperonPage) => Promise<T>,
   manual = false,
+  beforeOpen?: () => Promise<void>,
 ): Promise<T> {
   const write = entry.access === "write"
   const persistent = entry.siteSession === "persistent"
@@ -239,6 +240,9 @@ export async function withSession<T>(
   let succeeded = false
   try {
     signal?.throwIfAborted()
+    // Keep existing tabs and their leases untouched if the user declines.
+    await beforeOpen?.()
+    signal?.throwIfAborted()
     if (persistent) {
       const saved = cache.get(entry.site)
       cache.delete(entry.site)
@@ -252,7 +256,12 @@ export async function withSession<T>(
     signal?.removeEventListener("abort", cancel)
     try {
       const saved = await page.finish(succeeded && (persistent || manual) && !signal?.aborted)
-      if (saved && persistent && !manual) cache.set(entry.site, saved)
+      if (saved) {
+        // Mark only this tab. Finalizing the entire browser here would affect
+        // other tools running in the same conversation.
+        await bridge.mark?.(saved.tab, manual ? "deliverable" : "handoff").catch(() => {})
+        if (persistent && !manual) cache.set(entry.site, saved)
+      }
     } finally {
       for (const key of keys) busy.delete(key)
     }
