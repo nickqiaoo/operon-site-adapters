@@ -1,0 +1,5 @@
+import "./clis/suno/download.js"
+import "./clis/suno/generate.js"
+import "./clis/suno/list.js"
+import "./clis/suno/auth.js"
+import "./clis/suno/status.js"

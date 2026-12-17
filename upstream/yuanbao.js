@@ -1,0 +1,8 @@
+import "./clis/yuanbao/ask.js"
+import "./clis/yuanbao/detail.js"
+import "./clis/yuanbao/history.js"
+import "./clis/yuanbao/auth.js"
+import "./clis/yuanbao/new.js"
+import "./clis/yuanbao/read.js"
+import "./clis/yuanbao/send.js"
+import "./clis/yuanbao/status.js"

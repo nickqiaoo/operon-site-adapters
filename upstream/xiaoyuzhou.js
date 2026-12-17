@@ -1,0 +1,6 @@
+import "./clis/xiaoyuzhou/download.js"
+import "./clis/xiaoyuzhou/episode.js"
+import "./clis/xiaoyuzhou/history.js"
+import "./clis/xiaoyuzhou/podcast.js"
+import "./clis/xiaoyuzhou/podcast-episodes.js"
+import "./clis/xiaoyuzhou/transcript.js"

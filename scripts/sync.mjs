@@ -18,12 +18,10 @@ import ts from "typescript"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const repo = "https://github.com/jackwener/OpenCLI.git"
-const sites =
-  "1688 36kr bbc bloomberg douyin duckduckgo google google-scholar jd ohpm pinduoduo proton reuters taobao wechat-channels weibo weixin xianyu xiaohongshu".split(
-    " ",
-  )
-const extras = ["twitter/list-members", "twitter/post-thread", "youtube/comment"]
 const aliases = {
+  12306: "rail12306",
+  "1point3acres": "onePointThreeAcres",
+  "51job": "job51",
   1688: "alibaba1688",
   "36kr": "kr36",
   "google-scholar": "googleScholar",
@@ -70,9 +68,11 @@ function snapshot() {
 async function generate() {
   const { revision, source } = snapshot()
   const src = (file) => read(path.join(source, file))
-  const manifest = JSON.parse(src("cli-manifest.json")).filter(
-    (c) => sites.includes(c.site) || extras.includes(c.site + "/" + c.name),
-  )
+  const rawManifest = src("cli-manifest.json")
+  const manifest = JSON.parse(rawManifest)
+  // Preserve the entire Git blob as a separate, independently checkable inventory.
+  write("cli-manifest.json", rawManifest)
+  const manifestHash = sha(rawManifest)
   const commands = {},
     modules = new Set(),
     deps = new Set()
@@ -84,12 +84,12 @@ async function generate() {
     const imports = ts.preProcessFile(code, true, true).importedFiles
     for (const { fileName } of imports) {
       if (fileName.startsWith(".")) copy(path.posix.join(path.posix.dirname(file), fileName))
-      else deps.add(fileName)
     }
     write(file, code)
   }
   for (const c of manifest) {
     if (!["read", "write"].includes(c.access) || c.type !== "js") throw Error("Review " + c.name)
+    if (Object.hasOwn(commands, c.site + "/" + c.name)) throw Error("Duplicate " + c.site + "/" + c.name)
     commands[c.site + "/" + c.name] = [
       c.access,
       c.browser,
@@ -107,12 +107,19 @@ async function generate() {
   for (const patch of readdirSync(path.join(root, "patches")).sort()) {
     git(stage, "apply", "--no-index", "--whitespace=nowarn", path.join(root, "patches", patch))
   }
+  for (const file of modules) {
+    const imports = ts.preProcessFile(read(path.join(stage, file)), true, true).importedFiles
+    for (const { fileName } of imports) if (!fileName.startsWith(".")) deps.add(fileName)
+  }
   const paths = {
     registry: "registry",
     errors: "errors",
     logger: "logger",
     "browser/utils": "browser/utils",
     utils: "utils",
+    download: "download/index",
+    "download/progress": "download/progress",
+    "download/media-download": "download/media-download",
   }
   const entries = Object.values(paths).map((p) => 'export * from "./src/' + p + '.ts"')
   const execution = src("src/execution.ts")
@@ -144,11 +151,11 @@ async function generate() {
     metafile: true,
     plugins: [
       {
-        name: "operon-downloads",
+        name: "operon-fetch",
         setup(ctx) {
-          // None of the selected pipelines uses the CLI's external yt-dlp process.
-          ctx.onLoad({ filter: /pipeline[/\\]registry\.ts$/ }, ({ path: file }) => ({
-            contents: read(file).replace(/^.*\bstepDownload\b.*$/gm, ""),
+          // Use the host fetch implementation. Never resolve an unpinned package from the cache directory.
+          ctx.onLoad({ filter: /node-network\.ts$/ }, () => ({
+            contents: "export const fetchWithNodeNetwork = (...args) => fetch(...args)",
             loader: "ts",
           }))
         },
@@ -164,18 +171,20 @@ async function generate() {
       bundle.outputFiles[0].text.split(source).join("upstream"),
   )
   const mapping = Object.fromEntries(Object.keys(paths).map((k) => ["./" + k, "./engine.js"]))
-  for (const k of ["media", "article"]) {
+  // Preserve the redirect and CDN restrictions of the 1688 adapter.
+  mapping["./download/media-download"] = "./media.js"
+  write(
+    "media.js",
+    'import { downloadMedia as upstream } from "./engine.js"\nimport { downloadMedia as restricted } from "../runtime/download.ts"\nexport const downloadMedia = (items, options) => (options?.allowedHosts ? restricted : upstream)(items, options)\n',
+  )
+  for (const k of ["article"]) {
     mapping["./download/" + k + "-download"] = "./" + k + ".js"
-    write(
-      k + ".js",
-      k === "media"
-        ? 'export { downloadMedia } from "../runtime/download.ts"\n'
-        : 'export { downloadArticle } from "../runtime/article-download.ts"\n',
-    )
+    write(k + ".js", 'export { downloadArticle } from "../runtime/article-download.ts"\n')
   }
   for (const dep of deps) {
     if (
       !dep.startsWith("node:") &&
+      !["fs", "os", "path", "http", "child_process"].includes(dep) &&
       !["acorn", "turndown"].includes(dep) &&
       !mapping[dep.replace("@jackwener/opencli/", "./")]
     )
@@ -186,7 +195,8 @@ async function generate() {
     namespaces = []
   for (const site of [...new Set(manifest.map((c) => c.site))]) {
     const rows = manifest.filter((c) => c.site === site)
-    const name = aliases[site] || site
+    const name = aliases[site] || site.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
+    if (!/^[a-z][A-Za-z0-9]*$/.test(name)) throw Error("Invalid site name " + name)
     const imports = [...new Set(rows.map((c) => 'import "./clis/' + c.modulePath + '"'))]
     namespaces.push(
       "export const " + name + " = createSite(" + JSON.stringify(site) + ", " + JSON.stringify(name) + ")",
@@ -210,6 +220,7 @@ async function generate() {
   const next = {
     repo,
     revision,
+    manifestHash,
     version: JSON.parse(src("package.json")).version,
     dependencies: [...deps].sort(),
     commands,

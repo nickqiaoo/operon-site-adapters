@@ -1,0 +1,8 @@
+import "./clis/hupu/detail.js"
+import "./clis/hupu/hot.js"
+import "./clis/hupu/like.js"
+import "./clis/hupu/auth.js"
+import "./clis/hupu/mentions.js"
+import "./clis/hupu/reply.js"
+import "./clis/hupu/search.js"
+import "./clis/hupu/unlike.js"

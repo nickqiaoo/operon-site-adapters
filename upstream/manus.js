@@ -1,0 +1,7 @@
+import "./clis/manus/connectors.js"
+import "./clis/manus/credits.js"
+import "./clis/manus/list.js"
+import "./clis/manus/auth.js"
+import "./clis/manus/read.js"
+import "./clis/manus/skills.js"
+import "./clis/manus/status.js"

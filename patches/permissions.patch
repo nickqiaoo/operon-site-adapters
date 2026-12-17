@@ -1,0 +1,139 @@
+--- a/clis/midjourney/utils.js
++++ b/clis/midjourney/utils.js
+@@ -798,6 +798,7 @@
+     return true;
+   }, config.label));
+   if (!marked) throw new CommandExecutionError(`Midjourney did not expose "${config.label}" for video ${jobId}`);
++  await page.prepareDownload(jobId);
+   await page.click('[data-opencli-video-download="1"]');
+   if (typeof page.waitForDownload !== 'function') {
+     throw new CommandExecutionError('Browser Bridge download lifecycle support is required for social video/GIF export');
+@@ -832,7 +833,7 @@
+   try {
+     await fs.copyFile(sourcePath, tempPath);
+     await fs.rename(tempPath, filePath);
+-    if (sourcePath !== filePath) await fs.unlink(sourcePath).catch(() => {});
++    // The browser owns the original file.
+   } catch (error) {
+     await fs.unlink(tempPath).catch(() => {});
+     throw new CommandExecutionError(`Could not store Midjourney ${kind} at ${filePath}: ${errorMessage(error)}`);
+--- a/clis/twitter/utils.js
++++ b/clis/twitter/utils.js
+@@ -139,42 +139,7 @@
+     if (!Array.isArray(absImagePaths) || !absImagePaths.length || absImagePaths.length > MAX_COMPOSER_IMAGES) {
+         throw new ArgumentError('Provide one to four image paths.');
+     }
+-    let uploaded = false;
+-    if (page.setFileInput) {
+-        try {
+-            await page.setFileInput(absImagePaths, fileInputSelector);
+-            uploaded = true;
+-        } catch (err) {
+-            if (!isRecoverableFileInputError(err)) throw err;
+-        }
+-    }
+-    if (!uploaded) {
+-        const files = absImagePaths.map(file => ({
+-            name: path.basename(file),
+-            mimeType: getImageMimeType(file),
+-            base64: fs.readFileSync(file).toString('base64'),
+-        }));
+-        const upload = unwrapBrowserResult(await evaluateOnce(page, `(() => {
+-        const inputs = document.querySelectorAll(${JSON.stringify(fileInputSelector)});
+-        if (inputs.length !== 1) return { ok: false, error: 'Could not identify the file input.' };
+-        const input = inputs[0];
+-        const dt = new DataTransfer();
+-        for (const file of ${JSON.stringify(files)}) {
+-          const binary = atob(file.base64);
+-          const bytes = new Uint8Array(binary.length);
+-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+-          const blob = new Blob([bytes], { type: file.mimeType });
+-          dt.items.add(new File([blob], file.name, { type: file.mimeType }));
+-        }
+-
+-        input.files = dt.files;
+-        if (input.files?.length !== ${absImagePaths.length}) return { ok: false, error: 'Could not assign files to input' };
+-        input.dispatchEvent(new Event('input', { bubbles: true }));
+-        input.dispatchEvent(new Event('change', { bubbles: true }));
+-        return { ok: true };
+-      })()`));
+-        if (upload?.ok !== true) throw new CommandExecutionError(upload?.error || 'Could not attach the requested images.', 'Check the active X composer.');
+-    }
++    await page.setFileInput(absImagePaths, fileInputSelector);
+     const state = await waitForComposerMediaReady(page, absImagePaths.length, fileInputSelector);
+     if (state?.ok !== true || state.previewCount !== absImagePaths.length) {
+         throw new TimeoutError('twitter image upload', MEDIA_UPLOAD_TIMEOUT_MS / 1000, 'Image upload timed out. Check the composer previews before trying again.');
+--- a/clis/spotify/spotify.js
++++ b/clis/spotify/spotify.js
+@@ -4,7 +4,7 @@
+ import { createServer } from 'http';
+ import { homedir } from 'os';
+ import { join } from 'path';
+-import { execFile } from 'child_process';
++import { randomUUID } from 'node:crypto';
+ import { assertSpotifyCredentialsConfigured, getFirstSpotifyTrack, mapSpotifyTrackResults, parseDotEnv, resolveSpotifyCredentials, } from './utils.js';
+ // ── Credentials ───────────────────────────────────────────────────────────────
+ // Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET as environment variables,
+@@ -40,7 +40,7 @@
+ }
+ function saveTokens(tokens) {
+     mkdirSync(join(homedir(), '.opencli'), { recursive: true });
+-    writeFileSync(TOKEN_FILE, JSON.stringify(tokens, null, 2));
++    writeFileSync(TOKEN_FILE, JSON.stringify(tokens, null, 2), { mode: 0o600 });
+ }
+ async function refreshAccessToken(refreshToken) {
+     const res = await fetch('https://accounts.spotify.com/api/token', {
+@@ -100,15 +100,6 @@
+         throw new CliError('EMPTY_RESULT', `No track found for: ${query}`);
+     return track;
+ }
+-function openBrowser(url) {
+-    if (process.platform === 'win32') {
+-        execFile('cmd', ['/c', 'start', '', url]);
+-    } else if (process.platform === 'darwin') {
+-        execFile('open', [url]);
+-    } else {
+-        execFile('xdg-open', [url]);
+-    }
+-}
+ // ── Commands ──────────────────────────────────────────────────────────────────
+ cli({
+     site: 'spotify',
+@@ -120,13 +111,14 @@
+     browser: false,
+     args: [],
+     columns: ['status'],
+-    func: async () => {
++    func: async ({ openAuthorization, signal }) => {
++        const state = randomUUID();
+         assertSpotifyCredentialsConfigured(credentials, ENV_FILE);
+         return new Promise((resolve, reject) => {
+             const server = createServer(async (req, res) => {
+                 try {
+                     const url = new URL(req.url, 'http://localhost:8888');
+-                    if (url.pathname !== '/callback') {
++                    if (url.pathname !== '/callback' || url.searchParams.get('state') !== state) {
+                         res.end();
+                         return;
+                     }
+@@ -169,13 +161,14 @@
+                     reject(e);
+             });
+             const timeout = setTimeout(() => { server.close(); reject(new CliError('AUTH_TIMEOUT', 'Authentication timed out after 5 minutes')); }, 5 * 60 * 1000);
+-            server.listen(8888, () => {
+-                const authUrl = `https://accounts.spotify.com/authorize?${new URLSearchParams({ client_id: CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT_URI, scope: SCOPES })}`;
+-                console.error('Opening browser for Spotify login...');
+-                console.error('If it does not open, visit:', authUrl);
+-                openBrowser(authUrl);
++            server.listen(8888, '127.0.0.1', () => {
++                const authUrl = `https://accounts.spotify.com/authorize?${new URLSearchParams({ state, client_id: CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT_URI, scope: SCOPES })}`;
++                openAuthorization(authUrl).catch(err => { server.close(); reject(err); });
+             });
+-            server.on('close', () => clearTimeout(timeout));
++            const cancel = () => { server.close(); reject(new Error('Authentication canceled')); };
++            signal?.addEventListener('abort', cancel, { once: true });
++            server.on('close', () => { clearTimeout(timeout); signal?.removeEventListener('abort',cancel); });
++            if (signal?.aborted) cancel();
+         });
+     },
+ });

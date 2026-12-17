@@ -1,0 +1,8 @@
+import "./clis/amazon/bestsellers.js"
+import "./clis/amazon/discussion.js"
+import "./clis/amazon/auth.js"
+import "./clis/amazon/movers-shakers.js"
+import "./clis/amazon/new-releases.js"
+import "./clis/amazon/offer.js"
+import "./clis/amazon/product.js"
+import "./clis/amazon/search.js"

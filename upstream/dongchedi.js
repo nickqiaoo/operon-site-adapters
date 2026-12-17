@@ -1,0 +1,6 @@
+import "./clis/dongchedi/koubei.js"
+import "./clis/dongchedi/models.js"
+import "./clis/dongchedi/score.js"
+import "./clis/dongchedi/search.js"
+import "./clis/dongchedi/series.js"
+import "./clis/dongchedi/specs.js"

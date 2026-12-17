@@ -5,6 +5,7 @@ export type CommandRunner<Result = unknown> = ((options?: InvokeOptions) => Prom
 }
 
 const commands = new Map<string, CommandRunner>()
+const aliases = new Map<string, string>()
 const guides = new Map<string, string>()
 
 export function registerGuide(site: string, text: string): void {
@@ -31,7 +32,7 @@ export function guide(site: string): string {
             .map((a) => a.name)
             .join(", ") +
           ") — " +
-          (c.access === "write" ? "confirmation required" : c.browser ? "selected browser" : "public API"),
+          (c.access === "write" ? "confirmation required" : c.browser ? "selected browser" : "no browser"),
       ),
       "",
       "Use siteAdapters.help(id) for exact arguments. Pass browser for browser commands.",
@@ -47,14 +48,22 @@ export function commandId(site: string, name: string): string {
   return `${site}.${name}`
 }
 
-export function registerCommand<Result>(runner: CommandRunner<Result>): CommandRunner<Result> {
+export function registerCommand<Result>(
+  runner: CommandRunner<Result>,
+  keys: string[] = [],
+): CommandRunner<Result> {
   const id = commandId(runner.definition.site, runner.definition.name)
+  if (commands.has(id)) throw new Error("Duplicate command " + id)
+  for (const key of keys) {
+    if (aliases.has(key)) throw new Error("Duplicate command alias " + key)
+    aliases.set(key, id)
+  }
   commands.set(id, runner)
   return runner
 }
 
 export function getCommand(id: string): CommandRunner | undefined {
-  return commands.get(id)
+  return commands.get(aliases.get(id) ?? id)
 }
 
 export function list(): CommandInfo[] {
@@ -73,7 +82,7 @@ export function search(query: string): CommandInfo[] {
 }
 
 export function help(id: string): string {
-  const runner = commands.get(id)
+  const runner = getCommand(id)
   if (!runner) {
     const suggestions = search(id)
       .slice(0, 8)
@@ -123,7 +132,7 @@ export function help(id: string): string {
 }
 
 export async function run(id: string, options: InvokeOptions = {}): Promise<unknown> {
-  const runner = commands.get(id)
+  const runner = getCommand(id)
   if (!runner) {
     throw new Error(`Unknown command "${id}". Use siteAdapters.list() or search(query).`)
   }
@@ -148,4 +157,5 @@ function toInfo(d: CommandDefinition): CommandInfo {
 /** Test helper */
 export function _resetRegistryForTests(): void {
   commands.clear()
+  aliases.clear()
 }

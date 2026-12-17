@@ -1,0 +1,5 @@
+import "./clis/wikipedia/page.js"
+import "./clis/wikipedia/random.js"
+import "./clis/wikipedia/search.js"
+import "./clis/wikipedia/summary.js"
+import "./clis/wikipedia/trending.js"

@@ -1,0 +1,8 @@
+import "./clis/quark/auth.js"
+import "./clis/quark/ls.js"
+import "./clis/quark/mkdir.js"
+import "./clis/quark/mv.js"
+import "./clis/quark/rename.js"
+import "./clis/quark/rm.js"
+import "./clis/quark/save.js"
+import "./clis/quark/share-tree.js"

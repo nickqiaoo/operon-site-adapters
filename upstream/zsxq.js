@@ -1,0 +1,6 @@
+import "./clis/zsxq/dynamics.js"
+import "./clis/zsxq/groups.js"
+import "./clis/zsxq/auth.js"
+import "./clis/zsxq/search.js"
+import "./clis/zsxq/topic.js"
+import "./clis/zsxq/topics.js"

@@ -1,0 +1,6 @@
+import "./clis/imdb/person.js"
+import "./clis/imdb/reviews.js"
+import "./clis/imdb/search.js"
+import "./clis/imdb/title.js"
+import "./clis/imdb/top.js"
+import "./clis/imdb/trending.js"

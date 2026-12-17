@@ -1,0 +1,5 @@
+import "./clis/band/bands.js"
+import "./clis/band/auth.js"
+import "./clis/band/mentions.js"
+import "./clis/band/post.js"
+import "./clis/band/posts.js"

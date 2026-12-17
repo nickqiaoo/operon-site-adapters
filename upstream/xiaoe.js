@@ -1,0 +1,6 @@
+import "./clis/xiaoe/catalog.js"
+import "./clis/xiaoe/content.js"
+import "./clis/xiaoe/courses.js"
+import "./clis/xiaoe/detail.js"
+import "./clis/xiaoe/auth.js"
+import "./clis/xiaoe/play-url.js"

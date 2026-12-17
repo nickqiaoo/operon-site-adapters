@@ -1,0 +1,5 @@
+import "./clis/mubu/doc.js"
+import "./clis/mubu/docs.js"
+import "./clis/mubu/notes.js"
+import "./clis/mubu/recent.js"
+import "./clis/mubu/search.js"

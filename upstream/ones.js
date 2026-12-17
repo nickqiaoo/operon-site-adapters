@@ -1,0 +1,8 @@
+import "./clis/ones/login.js"
+import "./clis/ones/logout.js"
+import "./clis/ones/me.js"
+import "./clis/ones/my-tasks.js"
+import "./clis/ones/task.js"
+import "./clis/ones/tasks.js"
+import "./clis/ones/token-info.js"
+import "./clis/ones/worklog.js"

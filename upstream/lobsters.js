@@ -1,0 +1,6 @@
+import "./clis/lobsters/active.js"
+import "./clis/lobsters/domain.js"
+import "./clis/lobsters/hot.js"
+import "./clis/lobsters/newest.js"
+import "./clis/lobsters/read.js"
+import "./clis/lobsters/tag.js"

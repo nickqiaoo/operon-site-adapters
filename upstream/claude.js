@@ -1,0 +1,8 @@
+import "./clis/claude/ask.js"
+import "./clis/claude/detail.js"
+import "./clis/claude/history.js"
+import "./clis/claude/auth.js"
+import "./clis/claude/new.js"
+import "./clis/claude/read.js"
+import "./clis/claude/send.js"
+import "./clis/claude/status.js"

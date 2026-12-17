@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import * as sa from "./index.ts"
 import { SITE_ADAPTER_BRIDGE_KEY, type SiteAdapterBridge } from "./runtime/bridge.ts"
-import { withSession } from "./runtime/driver.ts"
+import { OperonPage, withSession } from "./runtime/driver.ts"
 import { CDPBasePage } from "./upstream/engine.js"
 import { manifest } from "./upstream/manifest.js"
 
@@ -153,14 +153,14 @@ describe("adapter tab ownership", () => {
 
   it("leaves the identity tab alone when login is declined and hands manual work to the user", async () => {
     const { browser, bridge, binding, tabs, open } = harness()
-    const run = () => withSession(persistent, browser, bridge, binding, page => page.goto(url))
+    const run = () => withSession(persistent, browser, bridge, binding, (page) => page.goto(url))
     await run()
     expect(bridge.mark).toHaveBeenCalledWith(tabs[0], "handoff")
     await expect(sa.xiaohongshu.login({ browser, execute: true })).rejects.toThrow("Declined")
     expect(tabs[0].close).not.toHaveBeenCalled()
     await run()
     expect(open).toHaveBeenCalledOnce()
-    await withSession(persistent, browser, bridge, binding, page => page.goto(url), true)
+    await withSession(persistent, browser, bridge, binding, (page) => page.goto(url), true)
     expect(bridge.mark).toHaveBeenLastCalledWith(tabs[0], "deliverable")
     await run()
     expect(open).toHaveBeenCalledTimes(2)
@@ -182,5 +182,90 @@ describe("adapter tab ownership", () => {
     ).rejects.toThrow()
     expect(tabs[0].close).toHaveBeenCalledOnce()
     expect(bridge.evaluate).not.toHaveBeenCalled()
+  })
+})
+
+describe("Full OpenCLI catalog", () => {
+  it("keeps native read contracts and routes original names to distinct upstream runners", () => {
+    expect(sa.getCommand("twitter/search")).toBe(sa.twitter.opencliSearch)
+    expect(sa.twitter.opencliSearch).not.toBe(sa.twitter.search)
+    expect(sa.getCommand("autohome/series")).toBe(sa.autohome.brand)
+    expect(sa.getCommand("xiaohongshu/publish")).toBe(sa.xiaohongshu.publish)
+    expect(sa.getCommand("twitter/reply")).toBe(sa.twitter.reply)
+    expect(sa.getCommand("twitter/post")).toBe(sa.twitter.post)
+    expect(sa.help("twitter/post")).toContain("siteAdapters.twitter.post(")
+  })
+  it.each(["post", "reply", "quote"])(
+    "verifies a single X %s including the intended target",
+    async (mode) => {
+      const { browser, bridge, tabs } = harness()
+      vi.spyOn(OperonPage.prototype, "sleep").mockResolvedValue()
+      vi.mocked(bridge.confirmWrite).mockResolvedValueOnce()
+      const url = "https://x.com/example/status/1234567890123456789"
+      const text = "example message"
+      const variables = {
+        tweet_text: text,
+        reply: mode === "reply" ? { in_reply_to_tweet_id: "1234567890123456789" } : undefined,
+        attachment_url: mode === "quote" ? url : undefined,
+      }
+      const receipt = { rest_id: "456", legacy: { full_text: text } }
+      const stop = vi.fn()
+      vi.mocked(bridge.capture).mockResolvedValue({
+        read: (retain) =>
+          retain
+            ? [
+                {
+                  url: "https://x.com/i/api/graphql/test/CreateTweet",
+                  method: "POST",
+                  timestamp: 101,
+                  responseStatus: 200,
+                  requestBodyPreview: JSON.stringify({ variables }),
+                  responsePreview: JSON.stringify({
+                    data: { create_tweet: { tweet_results: { result: receipt } } },
+                  }),
+                },
+              ]
+            : [],
+        stop,
+      })
+      vi.mocked(bridge.evaluate)
+        .mockResolvedValueOnce({ ok: true })
+        .mockResolvedValueOnce({ ok: true, clickedAt: 100 })
+      await expect(sa.run("twitter/" + mode, { browser, execute: true, text, url })).resolves.toMatchObject([
+        { status: "success", id: "456" },
+      ])
+      expect(bridge.evaluate).toHaveBeenCalledTimes(2)
+      expect(bridge.confirmWrite).toHaveBeenCalledOnce()
+      expect(bridge.confirmWrite).toHaveBeenCalledWith(
+        "twitter." + mode,
+        expect.objectContaining({ text, domain: "x.com" }),
+      )
+      expect(bridge.input).toHaveBeenCalledWith(tabs[0], "Input.insertText", { text })
+      expect(stop).toHaveBeenCalledOnce()
+      expect(tabs[0].close).toHaveBeenCalledOnce()
+    },
+  )
+  it("redacts secrets in both previews and one-time requests", async () => {
+    const { browser, bridge } = harness()
+    const input = { browser, password: "hidden-test-value", email: "test@example.org" }
+    const preview = await sa.ones.login(input)
+    expect(JSON.stringify(preview)).not.toContain(input.password)
+    await expect(sa.ones.login({ ...input, execute: true })).rejects.toThrow("Declined")
+    expect(JSON.stringify(vi.mocked(bridge.confirmWrite).mock.calls)).not.toContain(input.password)
+  })
+  it("requires confirmation for non-browser writes without opening a tab", async () => {
+    const { bridge, open } = harness()
+    await expect(sa.spotify.pause({ execute: true })).rejects.toThrow("Declined")
+    expect(bridge.confirmWrite).toHaveBeenCalledOnce()
+    expect(open).not.toHaveBeenCalled()
+  })
+  it("does not fetch files when the user declines the upload", async () => {
+    const { browser, bridge, open } = harness()
+    vi.mocked(bridge.transfer).mockRejectedValueOnce(new Error("Transfer declined"))
+    await expect(
+      sa.twitter.postThread({ browser, execute: true, file: "/nonexistent/thread.txt" }),
+    ).rejects.toThrow("Transfer declined")
+    expect(bridge.confirmWrite).not.toHaveBeenCalled()
+    expect(open).not.toHaveBeenCalled()
   })
 })

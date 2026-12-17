@@ -1,0 +1,5 @@
+import "./clis/ke/chengjiao.js"
+import "./clis/ke/ershoufang.js"
+import "./clis/ke/auth.js"
+import "./clis/ke/xiaoqu.js"
+import "./clis/ke/zufang.js"

@@ -1,0 +1,5 @@
+import "./clis/openreview/author.js"
+import "./clis/openreview/paper.js"
+import "./clis/openreview/reviews.js"
+import "./clis/openreview/search.js"
+import "./clis/openreview/venue.js"

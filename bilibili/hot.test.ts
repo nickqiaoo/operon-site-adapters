@@ -37,7 +37,7 @@ describe("registry", () => {
     ]) {
       expect(ids).toContain(id)
     }
-    expect(ids.some((id) => id.startsWith("douban."))).toBe(false)
+    expect(ids).toContain("douban.download")
   })
 
 

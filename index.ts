@@ -26,24 +26,21 @@ export type {
   SiteBrowserTab,
 } from "./types.ts"
 
-// Side-effect: register all commands when the package is imported.
-export * as arxiv from "./arxiv/index.ts"
-export * as bilibili from "./bilibili/index.ts"
-export * as bluesky from "./bluesky/index.ts"
-export * as github from "./github/index.ts"
-export * as hackernews from "./hackernews/index.ts"
-export * as producthunt from "./producthunt/index.ts"
-export * as reddit from "./reddit/index.ts"
-export * as stackoverflow from "./stackoverflow/index.ts"
-import * as existingTwitter from "./twitter/index.ts"
-export * as v2ex from "./v2ex/index.ts"
-export * as wikipedia from "./wikipedia/index.ts"
+import * as legacy from "./legacy.ts"
 import * as existingXhs from "./xiaohongshu/index.ts"
-import * as existingYoutube from "./youtube/index.ts"
-export * as zhihu from "./zhihu/index.ts"
-
 import * as upstream from "./upstream/catalog.ts"
 export * from "./upstream/catalog.ts"
-export const xiaohongshu = { ...existingXhs, ...upstream.xiaohongshu }
-export const twitter = { ...existingTwitter, ...upstream.twitter }
-export const youtube = { ...existingYoutube, ...upstream.youtube }
+export const xiaohongshu = Object.freeze(Object.assign({}, existingXhs, upstream.xiaohongshu))
+export const arxiv = Object.freeze(Object.assign({}, legacy.arxiv, upstream.arxiv))
+export const bilibili = Object.freeze(Object.assign({}, legacy.bilibili, upstream.bilibili))
+export const bluesky = Object.freeze(Object.assign({}, legacy.bluesky, upstream.bluesky))
+export const github = Object.freeze(Object.assign({}, legacy.github, upstream.github))
+export const hackernews = Object.freeze(Object.assign({}, legacy.hackernews, upstream.hackernews))
+export const producthunt = Object.freeze(Object.assign({}, legacy.producthunt, upstream.producthunt))
+export const reddit = Object.freeze(Object.assign({}, legacy.reddit, upstream.reddit))
+export const stackoverflow = Object.freeze(Object.assign({}, legacy.stackoverflow, upstream.stackoverflow))
+export const twitter = Object.freeze(Object.assign({}, legacy.twitter, upstream.twitter))
+export const v2ex = Object.freeze(Object.assign({}, legacy.v2ex, upstream.v2ex))
+export const wikipedia = Object.freeze(Object.assign({}, legacy.wikipedia, upstream.wikipedia))
+export const youtube = Object.freeze(Object.assign({}, legacy.youtube, upstream.youtube))
+export const zhihu = Object.freeze(Object.assign({}, legacy.zhihu, upstream.zhihu))

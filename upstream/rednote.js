@@ -1,0 +1,8 @@
+import "./clis/rednote/comments.js"
+import "./clis/rednote/download.js"
+import "./clis/rednote/feed.js"
+import "./clis/rednote/auth.js"
+import "./clis/rednote/note.js"
+import "./clis/rednote/notifications.js"
+import "./clis/rednote/search.js"
+import "./clis/rednote/user.js"

@@ -139,42 +139,7 @@ export async function attachComposerImages(page, absImagePaths, fileInputSelecto
     if (!Array.isArray(absImagePaths) || !absImagePaths.length || absImagePaths.length > MAX_COMPOSER_IMAGES) {
         throw new ArgumentError('Provide one to four image paths.');
     }
-    let uploaded = false;
-    if (page.setFileInput) {
-        try {
-            await page.setFileInput(absImagePaths, fileInputSelector);
-            uploaded = true;
-        } catch (err) {
-            if (!isRecoverableFileInputError(err)) throw err;
-        }
-    }
-    if (!uploaded) {
-        const files = absImagePaths.map(file => ({
-            name: path.basename(file),
-            mimeType: getImageMimeType(file),
-            base64: fs.readFileSync(file).toString('base64'),
-        }));
-        const upload = unwrapBrowserResult(await evaluateOnce(page, `(() => {
-        const inputs = document.querySelectorAll(${JSON.stringify(fileInputSelector)});
-        if (inputs.length !== 1) return { ok: false, error: 'Could not identify the file input.' };
-        const input = inputs[0];
-        const dt = new DataTransfer();
-        for (const file of ${JSON.stringify(files)}) {
-          const binary = atob(file.base64);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          const blob = new Blob([bytes], { type: file.mimeType });
-          dt.items.add(new File([blob], file.name, { type: file.mimeType }));
-        }
-
-        input.files = dt.files;
-        if (input.files?.length !== ${absImagePaths.length}) return { ok: false, error: 'Could not assign files to input' };
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-        return { ok: true };
-      })()`));
-        if (upload?.ok !== true) throw new CommandExecutionError(upload?.error || 'Could not attach the requested images.', 'Check the active X composer.');
-    }
+    await page.setFileInput(absImagePaths, fileInputSelector);
     const state = await waitForComposerMediaReady(page, absImagePaths.length, fileInputSelector);
     if (state?.ok !== true || state.previewCount !== absImagePaths.length) {
         throw new TimeoutError('twitter image upload', MEDIA_UPLOAD_TIMEOUT_MS / 1000, 'Image upload timed out. Check the composer previews before trying again.');

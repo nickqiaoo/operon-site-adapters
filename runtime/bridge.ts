@@ -21,6 +21,11 @@ export interface BridgeCookie {
 }
 
 export interface SiteAdapterBridge {
+  trackDownload?(
+    tab: SiteBrowserTab,
+    job: string,
+  ): Promise<{ wait(timeoutMs: number): Promise<string>; stop(): void }>
+  frameText?(tab: SiteBrowserTab, frameId: string): Promise<string>
   mark?(tab: SiteBrowserTab, status: "handoff" | "deliverable"): Promise<void>
   confirmWrite(command: string, details: Record<string, unknown>): Promise<void>
   upload(tab: SiteBrowserTab, origin: string, paths: string[], selector: string): Promise<void>

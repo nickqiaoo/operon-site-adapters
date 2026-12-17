@@ -1,0 +1,8 @@
+import "./clis/weread-official/book.js"
+import "./clis/weread-official/discover.js"
+import "./clis/weread-official/list-apis.js"
+import "./clis/weread-official/notes.js"
+import "./clis/weread-official/readdata.js"
+import "./clis/weread-official/review.js"
+import "./clis/weread-official/search.js"
+import "./clis/weread-official/shelf.js"

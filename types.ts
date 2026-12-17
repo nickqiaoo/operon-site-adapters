@@ -5,9 +5,11 @@
 
 export interface SiteBrowserTab {
   readonly id?: string
+  title?():Promise<string|undefined>
   screenshot?(options: { fullPage?: boolean }): Promise<Uint8Array>
   goto(url: string, options?: { timeoutMs?: number }): Promise<void>
   playwright: {
+    locator?(css:string):{click(opts:{timeoutMs?:number}):Promise<void>}
     /**
      * Page-context evaluate. Accepts a function body or an async IIFE string.
      * Closures do not work — any args must be inlined into the source.
@@ -71,7 +73,7 @@ export type AccessMode = "read" | "write"
 
 export interface ArgDef {
   name: string
-  type?: "string" | "int" | "bool"
+  type?: "string" | "int" | "bool" | "number"
   required?: boolean
   default?: unknown
   help?: string

@@ -861,11 +861,536 @@ async function fetchJsonOrLoginWall(input, init) {
 }
 `;
 
+// src/download/index.ts
+import { execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import * as fs2 from "node:fs";
+import * as path2 from "node:path";
+import * as os from "node:os";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { URL as URL2 } from "node:url";
+
+// src/node-network.ts
+var fetchWithNodeNetwork = (...args) => fetch(...args);
+
+// src/download/index.ts
+function checkYtdlp() {
+  try {
+    execFileSync(os.platform() === "win32" ? "where" : "which", ["yt-dlp"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+var VIDEO_PLATFORM_DOMAINS = [
+  "youtube.com",
+  "youtu.be",
+  "bilibili.com",
+  "twitter.com",
+  "x.com",
+  "tiktok.com",
+  "vimeo.com",
+  "twitch.tv"
+];
+function isVideoPlatformUrl(url) {
+  let host;
+  try {
+    host = new URL2(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return VIDEO_PLATFORM_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+}
+function urlPathForExtension(url) {
+  try {
+    return new URL2(url).pathname;
+  } catch {
+    return url.split(/[?#]/, 1)[0];
+  }
+}
+var IMAGE_EXTENSIONS = /* @__PURE__ */ new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".ico", ".bmp", ".avif"]);
+var VIDEO_EXTENSIONS = /* @__PURE__ */ new Set([".mp4", ".webm", ".avi", ".mov", ".mkv", ".flv", ".m3u8", ".ts"]);
+var DOC_EXTENSIONS = /* @__PURE__ */ new Set([".html", ".htm", ".json", ".xml", ".txt", ".md", ".markdown"]);
+function detectContentType(url, contentType) {
+  if (contentType) {
+    if (contentType.startsWith("image/")) return "image";
+    if (contentType.startsWith("video/")) return "video";
+    if (contentType.startsWith("text/") || contentType.includes("json") || contentType.includes("xml")) return "document";
+  }
+  const ext = path2.extname(urlPathForExtension(url)).toLowerCase();
+  if (IMAGE_EXTENSIONS.has(ext)) return "image";
+  if (VIDEO_EXTENSIONS.has(ext)) return "video";
+  if (isVideoPlatformUrl(url)) return "video";
+  if (DOC_EXTENSIONS.has(ext)) return "document";
+  return "binary";
+}
+function requiresYtdlp(url) {
+  return isVideoPlatformUrl(url);
+}
+async function httpDownload(url, destPath, options = {}, redirectCount = 0) {
+  const {
+    cookies,
+    browserCookies,
+    headers = {},
+    timeout = 3e4,
+    onProgress,
+    maxRedirects = 10,
+    includeContentType = false
+  } = options;
+  const tempPath = path2.join(path2.dirname(destPath), `.opencli-download-${randomUUID()}.tmp`);
+  const cleanupTempFile = async () => {
+    try {
+      await fs2.promises.rm(tempPath, { force: true });
+    } catch {
+    }
+  };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    if (options.allowHttpUrl && !options.allowHttpUrl(url)) {
+      return { success: false, size: 0, error: "Download URL is outside the allowed media sources" };
+    }
+    const requestHeaders = new Headers(headers);
+    if (!requestHeaders.has("user-agent")) {
+      requestHeaders.set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36");
+    }
+    if (browserCookies) requestHeaders.delete("cookie");
+    const cookie = browserCookies ? cookieHeaderForUrl(browserCookies, url) : cookies;
+    if (cookie) requestHeaders.set("Cookie", cookie);
+    const response = await fetchWithNodeNetwork(url, {
+      headers: requestHeaders,
+      signal: controller.signal,
+      redirect: "manual"
+    });
+    timer.refresh();
+    if (response.status !== 200) await response.body?.cancel();
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (location) {
+        if (redirectCount >= maxRedirects) {
+          return { success: false, size: 0, error: `Too many redirects (> ${maxRedirects})` };
+        }
+        const redirectUrl = resolveRedirectUrl(url, location);
+        const redirectOptions = new URL2(url).origin === new URL2(redirectUrl).origin ? options : { ...options, cookies: void 0, browserCookies: void 0, headers: publicHeaders(headers) };
+        return httpDownload(redirectUrl, destPath, redirectOptions, redirectCount + 1);
+      }
+    }
+    if (response.status !== 200) {
+      return { success: false, size: 0, error: `HTTP ${response.status}` };
+    }
+    if (!response.body) {
+      return { success: false, size: 0, error: "Empty response body" };
+    }
+    const totalSize = parseInt(response.headers.get("content-length") || "0", 10);
+    let received = 0;
+    const progressStream = new Transform({
+      transform(chunk, _encoding, callback) {
+        timer.refresh();
+        received += chunk.length;
+        if (onProgress) onProgress(received, totalSize);
+        callback(null, chunk);
+      }
+    });
+    await fs2.promises.mkdir(path2.dirname(destPath), { recursive: true });
+    await pipeline(
+      Readable.fromWeb(response.body),
+      progressStream,
+      fs2.createWriteStream(tempPath),
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    await fs2.promises.rename(tempPath, destPath);
+    const contentType = includeContentType ? response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() : void 0;
+    return {
+      success: true,
+      size: received,
+      ...includeContentType && { finalUrl: url },
+      ...contentType && { contentType }
+    };
+  } catch (err) {
+    const error = controller.signal.aborted ? `Download idle for ${timeout} ms` : getErrorMessage(err);
+    await cleanupTempFile();
+    return { success: false, size: 0, error };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function resolveRedirectUrl(currentUrl, location) {
+  return new URL2(location, currentUrl).toString();
+}
+function publicHeaders(headers) {
+  return Object.fromEntries(Object.entries(headers).filter(([key]) => /^(accept|accept-language|user-agent|range)$/i.test(key)));
+}
+function exportCookiesToNetscape(cookies, filePath) {
+  const lines = [
+    "# Netscape HTTP Cookie File",
+    "# https://curl.se/docs/http-cookies.html",
+    "# This is a generated file!  Do not edit.",
+    ""
+  ];
+  for (const cookie of cookies) {
+    const domain = cookie.domain;
+    const includeSubdomains = domain.startsWith(".") ? "TRUE" : "FALSE";
+    const cookiePath = cookie.path || "/";
+    if (/[\t\n\r]/.test(domain) || /[\t\n\r]/.test(cookiePath)) continue;
+    const secure = cookie.secure ? "TRUE" : "FALSE";
+    const expiry = typeof cookie.expirationDate === "number" && cookie.expirationDate > 0 ? Math.floor(cookie.expirationDate) : Math.floor(Date.now() / 1e3) + 86400 * 365;
+    const safeName = cookie.name.replace(/[\t\n\r]/g, "");
+    const safeValue = cookie.value.replace(/[\t\n\r]/g, "");
+    lines.push(`${domain}	${includeSubdomains}	${cookiePath}	${secure}	${expiry}	${safeName}	${safeValue}`);
+  }
+  fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
+  let fd;
+  try {
+    fd = fs2.openSync(filePath, fs2.constants.O_WRONLY | fs2.constants.O_CREAT | fs2.constants.O_TRUNC, 384);
+    fs2.fchmodSync(fd, 384);
+    fs2.writeFileSync(fd, lines.join("\n"), "utf8");
+  } finally {
+    if (fd !== void 0) {
+      fs2.closeSync(fd);
+    }
+  }
+}
+async function ytdlpDownload(url, destPath, options = {}) {
+  const { cookiesFile, format = "best", extraArgs = [], onProgress } = options;
+  if (!checkYtdlp()) {
+    return { success: false, size: 0, error: "yt-dlp not installed. Install with: pip install yt-dlp" };
+  }
+  let privateDir;
+  try {
+    const dir = path2.dirname(destPath);
+    const args = ["--ignore-config", "-o", destPath, "-f", format, "--no-playlist", "--progress"];
+    if (cookiesFile) {
+      if (!fs2.existsSync(cookiesFile)) {
+        return { success: false, size: 0, error: "Explicit yt-dlp cookies file not found" };
+      }
+      args.push("--cookies", cookiesFile);
+    } else if (options.browserCookies) {
+      const selected = cookiesForUrl(options.browserCookies, url);
+      if (selected.length) {
+        privateDir = fs2.mkdtempSync(path2.join(os.tmpdir(), "opencli-yt-"));
+        const jar = path2.join(privateDir, "cookies.txt");
+        exportCookiesToNetscape(selected, jar);
+        args.push("--cookies", jar);
+      }
+    }
+    fs2.mkdirSync(dir, { recursive: true });
+    args.push(...extraArgs, "--", url);
+    const proc = spawn("yt-dlp", args, { stdio: ["ignore", "pipe", "pipe"] });
+    let lastPercent = 0;
+    let errorOutput = "";
+    const progress = (data) => {
+      const match = data.toString().match(/(\d+\.?\d*)%/);
+      if (!match || !onProgress) return;
+      const percent = parseFloat(match[1]);
+      if (percent > lastPercent) {
+        lastPercent = percent;
+        onProgress(percent);
+      }
+    };
+    proc.stdout.on("data", progress);
+    proc.stderr.on("data", (data) => {
+      if (errorOutput.length < 200) errorOutput += data.toString().slice(0, 200 - errorOutput.length);
+      progress(data);
+    });
+    const code = await new Promise((resolve, reject) => {
+      proc.once("error", reject);
+      proc.once("close", resolve);
+    });
+    if (code !== 0) return { success: false, size: 0, error: errorOutput || `Exit code ${code}` };
+    let file = destPath;
+    if (!fs2.existsSync(file)) {
+      const stem = path2.parse(destPath).name;
+      const alternate = fs2.readdirSync(dir).find((name) => path2.parse(name).name === stem && VIDEO_EXTENSIONS.has(path2.extname(name).toLowerCase()));
+      if (!alternate) return { success: false, size: 0, error: "yt-dlp produced no video file" };
+      file = path2.join(dir, alternate);
+    }
+    return { success: true, size: fs2.statSync(file).size };
+  } catch (err) {
+    return { success: false, size: 0, error: getErrorMessage(err) };
+  } finally {
+    if (privateDir) fs2.rmSync(privateDir, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+async function saveDocument(content, destPath, format = "markdown", metadata) {
+  try {
+    const dir = path2.dirname(destPath);
+    fs2.mkdirSync(dir, { recursive: true });
+    let output;
+    if (format === "json") {
+      output = JSON.stringify({ ...metadata, content }, null, 2);
+    } else if (format === "markdown") {
+      const frontmatter = metadata ? `---
+${Object.entries(metadata).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n")}
+---
+
+` : "";
+      output = frontmatter + content;
+    } else {
+      output = content;
+    }
+    fs2.writeFileSync(destPath, output, "utf-8");
+    return { success: true, size: Buffer.byteLength(output, "utf-8") };
+  } catch (err) {
+    return { success: false, size: 0, error: getErrorMessage(err) };
+  }
+}
+var WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
+function sanitizeFilename(name, maxLength = 200) {
+  if (maxLength <= 0) return "";
+  const cleaned = name.replace(/[<>:"/\\|?*\x00-\x1f\s]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  const shorten = (value) => value.slice(0, maxLength).replace(/[\uD800-\uDBFF]$/, "").replace(/\.+$/, "");
+  const safe = shorten(cleaned);
+  return WINDOWS_RESERVED_NAME.test(safe) ? shorten(`_${safe}`) : safe;
+}
+function generateFilename(url, index, extension) {
+  try {
+    const parsedUrl = new URL2(url);
+    const pathname = parsedUrl.pathname;
+    const basename3 = path2.basename(pathname);
+    if (basename3 && basename3 !== "/" && basename3.includes(".")) {
+      const filename = sanitizeFilename(basename3);
+      if (filename) return filename;
+    }
+    const ext = extension || detectExtension(url);
+    const hostname = parsedUrl.hostname.replace(/^www\./, "");
+    return sanitizeFilename(`${hostname}_${index + 1}${ext}`);
+  } catch {
+    const ext = extension || ".bin";
+    return sanitizeFilename(`download_${index + 1}${ext}`);
+  }
+}
+function detectExtension(url) {
+  const type = detectContentType(url);
+  switch (type) {
+    case "image":
+      return ".jpg";
+    case "video":
+      return ".mp4";
+    case "document":
+      return ".md";
+    default:
+      return ".bin";
+  }
+}
+function getTempDir() {
+  return path2.join(os.tmpdir(), "opencli-download");
+}
+
+// src/download/progress.ts
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 1) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB", "TB"];
+  const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
+}
+function formatDuration(ms) {
+  if (ms < 1e3) return `${ms}ms`;
+  const seconds = Math.floor(ms / 1e3);
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    const remainingSeconds = seconds % 60;
+    return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
+}
+function createProgressBar(filename, index, total) {
+  const prefix = `[${index + 1}/${total}]`;
+  const truncatedName = filename.length > 40 ? filename.slice(0, 37) + "..." : filename;
+  return {
+    update(current, totalBytes, label) {
+      const percent = clampPercent(totalBytes > 0 ? Math.round(current / totalBytes * 100) : 0);
+      const bar = createBar(percent);
+      const size = totalBytes > 0 ? formatBytes(totalBytes) : "";
+      const extra = label ? ` ${label}` : "";
+      process.stderr.write(`\r${prefix} ${truncatedName} ${bar} ${percent}% ${size}${extra}`);
+    },
+    complete(success, message) {
+      const icon = success ? "\u2713" : "\u2717";
+      const msg = message ? ` ${message}` : "";
+      process.stderr.write(`\r${prefix} ${icon} ${truncatedName}${msg}
+`);
+    },
+    fail(error) {
+      process.stderr.write(`\r${prefix} \u2717 ${truncatedName} ${error}
+`);
+    }
+  };
+}
+function clampPercent(percent) {
+  if (!Number.isFinite(percent)) return 0;
+  return Math.max(0, Math.min(100, percent));
+}
+function createBar(percent, width = 20) {
+  const filled = Math.round(percent / 100 * width);
+  const empty = width - filled;
+  return "\u2588".repeat(filled) + "\u2591".repeat(empty);
+}
+var DownloadProgressTracker = class {
+  completed = 0;
+  failed = 0;
+  skipped = 0;
+  total;
+  startTime;
+  verbose;
+  constructor(total, verbose = true) {
+    this.total = total;
+    this.startTime = Date.now();
+    this.verbose = verbose;
+  }
+  onFileStart(filename, index) {
+    if (!this.verbose) return null;
+    return createProgressBar(filename, index, this.total);
+  }
+  onFileComplete(success, skipped = false) {
+    if (skipped) {
+      this.skipped++;
+    } else if (success) {
+      this.completed++;
+    } else {
+      this.failed++;
+    }
+  }
+  getSummary() {
+    const elapsed = formatDuration(Date.now() - this.startTime);
+    const parts = [];
+    if (this.completed > 0) {
+      parts.push(`${this.completed} downloaded`);
+    }
+    if (this.skipped > 0) {
+      parts.push(`${this.skipped} skipped`);
+    }
+    if (this.failed > 0) {
+      parts.push(`${this.failed} failed`);
+    }
+    return `${parts.join(", ")} in ${elapsed}`;
+  }
+  finish() {
+    if (this.verbose) {
+      process.stderr.write(`
+Download complete: ${this.getSummary()}
+`);
+    }
+  }
+};
+
+// src/download/media-download.ts
+import * as fs3 from "node:fs";
+import * as path3 from "node:path";
+async function downloadMedia(items, options) {
+  const {
+    output,
+    subdir,
+    cookies,
+    browserCookies,
+    timeout,
+    filenamePrefix = "download",
+    ytdlpExtraArgs = [],
+    verbose = true
+  } = options;
+  if (!items || items.length === 0) {
+    return [{ index: 0, type: "-", status: "failed", size: "No media found" }];
+  }
+  const outputDir = mediaDirectory(output, subdir);
+  const tracker = new DownloadProgressTracker(items.length, verbose);
+  const results = [];
+  try {
+    for (let i = 0; i < items.length; i++) {
+      const media = items[i];
+      const isVideo = media.type !== "image";
+      const ext = isVideo ? "mp4" : "jpg";
+      const filename = resolveMediaFilename(media.filename, filenamePrefix, i + 1, ext);
+      const destPath = path3.join(outputDir, filename);
+      const progressBar = tracker.onFileStart(filename, i);
+      try {
+        let result;
+        const useYtdlp = media.type === "video-tweet" || media.type === "video-ytdlp";
+        if (useYtdlp) {
+          result = await ytdlpDownload(media.url, destPath, {
+            browserCookies,
+            extraArgs: ytdlpExtraArgs,
+            onProgress: (percent) => {
+              if (progressBar) progressBar.update(percent, 100);
+            }
+          });
+        } else {
+          const dlTimeout = timeout || (isVideo ? 6e4 : 3e4);
+          result = await httpDownload(media.url, destPath, {
+            cookies,
+            browserCookies,
+            allowHttpUrl: options.allowHttpUrl,
+            timeout: dlTimeout,
+            onProgress: (received, total) => {
+              if (progressBar) progressBar.update(received, total);
+            }
+          });
+        }
+        if (progressBar) {
+          progressBar.complete(result.success, result.success ? formatBytes(result.size) : void 0);
+        }
+        tracker.onFileComplete(result.success);
+        results.push({
+          index: i + 1,
+          type: media.type === "video-tweet" || media.type === "video-ytdlp" ? "video" : media.type,
+          status: result.success ? "success" : "failed",
+          size: result.success ? formatBytes(result.size) : result.error || "unknown error"
+        });
+      } catch (err) {
+        const msg = getErrorMessage(err);
+        if (progressBar) progressBar.fail(msg);
+        tracker.onFileComplete(false);
+        results.push({
+          index: i + 1,
+          type: media.type,
+          status: "failed",
+          size: msg
+        });
+      }
+    }
+  } finally {
+    tracker.finish();
+  }
+  return results;
+}
+function mediaDirectory(output, subdir = "") {
+  const parts = subdir.split(/[\\/]/);
+  if (path3.win32.parse(subdir).root || parts.some((part) => part === ".." || part.includes(":"))) {
+    throw new ArgumentError("Media subdirectory must be relative and stay inside the output directory");
+  }
+  let dir = output;
+  fs3.mkdirSync(dir, { recursive: true });
+  for (const part of parts) {
+    if (!part || part === ".") continue;
+    dir = path3.join(dir, part);
+    const stat = fs3.lstatSync(dir, { throwIfNoEntry: false });
+    if (!stat) fs3.mkdirSync(dir);
+    else if (!stat.isDirectory()) throw new ArgumentError("Expected a real media subdirectory inside the output directory");
+  }
+  return dir;
+}
+function resolveMediaFilename(filename, prefix, index, ext) {
+  const safePrefix = sanitizePathSegment(path3.basename(path3.win32.basename(prefix))) || "download";
+  const fallback = `${safePrefix}_${index}.${ext}`;
+  if (!filename) return fallback;
+  const basename3 = path3.basename(path3.win32.basename(filename));
+  const safeName = sanitizePathSegment(basename3);
+  return safeName || fallback;
+}
+function sanitizePathSegment(value) {
+  const sanitized = sanitizeFilename(value);
+  return sanitized && sanitized !== "." && sanitized !== ".." ? sanitized : "";
+}
+
 // src/pipeline/template.ts
 import vm from "node:vm";
 
 // src/pipeline/expression.ts
-import { parse, tokenizer } from "acorn";
+import { parse as parse2, tokenizer } from "acorn";
 function* expressionSpans(template) {
   let start = template.indexOf("${{");
   while (start !== -1) {
@@ -1028,7 +1553,7 @@ function sourceReads(expr) {
   }
   try {
     const global = /* @__PURE__ */ new Set();
-    visit(parse(`(${expr})`, { ecmaVersion: "latest" }), [global], global);
+    visit(parse2(`(${expr})`, { ecmaVersion: "latest" }), [global], global);
     for (const { name, scopes } of uses) {
       if (scopes.some((s) => s.has(name))) continue;
       if (name === "data" || name === "root") reads[name] = true;
@@ -1706,6 +2231,132 @@ async function stepTap(page, params, data, args) {
   return result.data;
 }
 
+// src/pipeline/steps/download.ts
+import * as fs4 from "node:fs";
+import * as path4 from "node:path";
+async function downloadCookies(page, url) {
+  if (!page || !URL.canParse(url)) return void 0;
+  const target = new URL(url);
+  if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) return void 0;
+  return page.getCookies({ url });
+}
+async function stepDownload(page, params, data, args) {
+  const p = typeof params === "object" && params !== null ? params : {};
+  const urlTemplate = typeof params === "string" ? params : p.url ?? "";
+  const dirTemplate = p.dir ?? "./downloads";
+  const filenameTemplate = p.filename ?? "";
+  const concurrency = typeof p.concurrency === "number" ? p.concurrency : 3;
+  const skipExisting = p.skip_existing !== false;
+  const timeout = typeof p.timeout === "number" ? p.timeout * 1e3 : 3e4;
+  const useYtdlp = p.use_ytdlp ?? false;
+  const ytdlpArgs = Array.isArray(p.ytdlp_args) ? p.ytdlp_args.map((v) => String(v)) : [];
+  const contentType = p.type ?? "auto";
+  const showProgress = p.progress !== false;
+  const contentTemplate = p.content;
+  const metadataTemplate = p.metadata;
+  const dir = String(render(dirTemplate, { args, data }));
+  fs4.mkdirSync(dir, { recursive: true });
+  const items = Array.isArray(data) ? data : data ? [data] : [];
+  if (items.length === 0) {
+    return [];
+  }
+  const tracker = new DownloadProgressTracker(items.length, showProgress);
+  const results = await mapConcurrent(items, concurrency, async (item, index) => {
+    const startTime = Date.now();
+    const url = String(render(urlTemplate, { args, data, item, index }));
+    if (!url) {
+      tracker.onFileComplete(false);
+      return {
+        ...item,
+        _download: { status: "failed", error: "Empty URL" }
+      };
+    }
+    let filename;
+    if (filenameTemplate) {
+      filename = String(render(filenameTemplate, { args, data, item, index }));
+    } else {
+      filename = generateFilename(url, index);
+    }
+    filename = sanitizeFilename(filename) || generateFilename(url, index);
+    const destPath = path4.join(dir, filename);
+    if (skipExisting && fs4.existsSync(destPath)) {
+      tracker.onFileComplete(true, true);
+      return {
+        ...item,
+        _download: {
+          status: "skipped",
+          path: destPath,
+          size: fs4.statSync(destPath).size
+        }
+      };
+    }
+    const progressBar = tracker.onFileStart(filename, index);
+    const detectedType = contentType === "auto" ? detectContentType(url) : contentType;
+    const shouldUseYtdlp = useYtdlp || detectedType === "video" && requiresYtdlp(url);
+    let result;
+    try {
+      if (detectedType === "document" && contentTemplate) {
+        const content = String(render(contentTemplate, { args, data, item, index }));
+        const metadata = metadataTemplate ? Object.fromEntries(
+          Object.entries(metadataTemplate).map(([k, v]) => [k, render(v, { args, data, item, index })])
+        ) : void 0;
+        const ext = path4.extname(filename).toLowerCase();
+        const format = ext === ".json" ? "json" : ext === ".html" ? "html" : "markdown";
+        result = await saveDocument(content, destPath, format, metadata);
+        if (progressBar) {
+          progressBar.complete(result.success, result.success ? formatBytes(result.size) : void 0);
+        }
+      } else if (shouldUseYtdlp) {
+        result = await ytdlpDownload(url, destPath, {
+          browserCookies: await downloadCookies(page, url),
+          extraArgs: ytdlpArgs,
+          onProgress: (percent) => {
+            if (progressBar) {
+              progressBar.update(percent, 100);
+            }
+          }
+        });
+        if (progressBar) {
+          progressBar.complete(result.success, result.success ? formatBytes(result.size) : void 0);
+        }
+      } else {
+        result = await httpDownload(url, destPath, {
+          browserCookies: await downloadCookies(page, url),
+          timeout,
+          onProgress: (received, total) => {
+            if (progressBar) {
+              progressBar.update(received, total);
+            }
+          }
+        });
+        if (progressBar) {
+          progressBar.complete(result.success, result.success ? formatBytes(result.size) : void 0);
+        }
+      }
+    } catch (err) {
+      const msg = getErrorMessage(err);
+      result = { success: false, size: 0, error: msg };
+      if (progressBar) {
+        progressBar.fail(msg);
+      }
+    }
+    tracker.onFileComplete(result.success);
+    const duration = Date.now() - startTime;
+    return {
+      ...item,
+      _download: {
+        status: result.success ? "success" : "failed",
+        path: result.success ? destPath : void 0,
+        size: result.size,
+        error: result.error,
+        duration
+      }
+    };
+  });
+  tracker.finish();
+  return results;
+}
+
 // src/pipeline/registry.ts
 var _stepRegistry = /* @__PURE__ */ new Map();
 function getStep(name) {
@@ -1730,15 +2381,16 @@ registerStep("sort", stepSort);
 registerStep("limit", stepLimit);
 registerStep("intercept", stepIntercept);
 registerStep("tap", stepTap);
+registerStep("download", stepDownload);
 
 // src/pipeline/executor.ts
-async function executePipeline(page, pipeline, ctx = {}) {
+async function executePipeline(page, pipeline2, ctx = {}) {
   const args = ctx.args ?? {};
   const debug = ctx.debug ?? false;
   let data = null;
-  const total = pipeline.length;
-  for (let i = 0; i < pipeline.length; i++) {
-    const step = pipeline[i];
+  const total = pipeline2.length;
+  for (let i = 0; i < pipeline2.length; i++) {
+    const step = pipeline2[i];
     if (!step || typeof step !== "object") continue;
     for (const [op, params] of Object.entries(step)) {
       if (debug) debugStepStart(i + 1, total, op, params);
@@ -5199,6 +5851,7 @@ export {
   CliError,
   CommandExecutionError,
   ConfigError,
+  DownloadProgressTracker,
   EXIT_CODES,
   EmptyResultError,
   LoginWallError,
@@ -5209,17 +5862,28 @@ export {
   adapterLoadError,
   attachTraceReceipt,
   buildEvaluateExpression,
+  checkYtdlp,
   cli,
   coerceAndValidateArgs,
   collectRegistrations,
   cookieHeaderForUrl,
   createMarkdownConverter,
+  createProgressBar,
+  detectContentType,
+  downloadMedia,
   evaluateOnce,
+  exportCookiesToNetscape,
+  formatBytes,
+  formatCookieHeader,
+  formatDuration,
   fullName,
+  generateFilename,
   getErrorMessage,
   getRegistry,
+  getTempDir,
   getTraceReceipt,
   htmlToMarkdown,
+  httpDownload,
   isRecord,
   isUnsupportedBrowserAction,
   log,
@@ -5229,8 +5893,12 @@ export {
   prepareCommandArgs,
   registerCommand,
   registerCommands,
+  requiresYtdlp,
+  resolveRedirectUrl,
   runCommand,
+  sanitizeFilename,
   saveBase64ToFile,
+  saveDocument,
   selectorError,
   serializeFunctionForEval,
   sleep,
@@ -5240,5 +5908,6 @@ export {
   throwIfLoginWall,
   toEnvelope,
   tryNativeInput,
-  wrapForEval
+  wrapForEval,
+  ytdlpDownload
 };

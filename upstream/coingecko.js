@@ -1,0 +1,7 @@
+import "./clis/coingecko/categories.js"
+import "./clis/coingecko/coin.js"
+import "./clis/coingecko/derivatives.js"
+import "./clis/coingecko/exchanges.js"
+import "./clis/coingecko/global.js"
+import "./clis/coingecko/top.js"
+import "./clis/coingecko/trending.js"

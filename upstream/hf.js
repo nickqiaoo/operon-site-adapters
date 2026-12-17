@@ -1,0 +1,6 @@
+import "./clis/hf/datasets.js"
+import "./clis/hf/auth.js"
+import "./clis/hf/models.js"
+import "./clis/hf/paper.js"
+import "./clis/hf/spaces.js"
+import "./clis/hf/top.js"

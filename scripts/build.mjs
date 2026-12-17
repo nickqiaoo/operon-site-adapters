@@ -37,3 +37,17 @@ copyFileSync("skill/site-adapters/SKILL.md", "dist/SKILL.md")
 const api = await import("../dist/site-adapters.mjs")
 assert.equal(api.list().length, (await import("../index.ts")).list().length)
 assert.equal((await api.xiaohongshu.comment({ note: "sample", text: "test" })).status, "preview")
+
+// Exercise lazy site imports from the actual single-file distribution as well.
+const { manifest } = await import("../upstream/manifest.js")
+for (const site of new Set(manifest.map((c) => c.site))) {
+  const sample = manifest.find((c) => c.site === site && c.access === "write")
+  if (!sample) continue
+  const runner = api.getCommand(site + "/" + sample.name)
+  const input = Object.fromEntries(
+    runner.definition.args
+      .filter((a) => a.required)
+      .map((a) => [a.name, a.choices?.[0] ?? (a.type === "int" ? 1 : "test")]),
+  )
+  assert.equal((await runner(input)).status, "preview", site)
+}

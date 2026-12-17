@@ -1,0 +1,5 @@
+import "./clis/devto/latest.js"
+import "./clis/devto/read.js"
+import "./clis/devto/tag.js"
+import "./clis/devto/top.js"
+import "./clis/devto/user.js"

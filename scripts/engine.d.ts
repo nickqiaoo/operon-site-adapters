@@ -17,6 +17,7 @@ export function buildEvaluateExpression(
   args?: unknown[],
 ): string
 export class CDPBasePage {
+  pressKey(key: string): Promise<void>
   sleep(seconds: number): Promise<void>
   wait(seconds: number | { time: number }): Promise<void>
   getCookies(options: { url?: string; domain?: string }): Promise<unknown[]>

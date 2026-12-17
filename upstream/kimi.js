@@ -1,0 +1,6 @@
+import "./clis/kimi/ui.js"
+import "./clis/kimi/chat.js"
+import "./clis/kimi/storage.js"
+import "./clis/kimi/audit-extras.js"
+import "./clis/kimi/auth.js"
+import "./clis/kimi/usage.js"

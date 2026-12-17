@@ -8,6 +8,8 @@
     "./logger": "./engine.js",
     "./browser/utils": "./engine.js",
     "./utils": "./engine.js",
+    "./download": "./engine.js",
+    "./download/progress": "./engine.js",
     "./download/media-download": "./media.js",
     "./download/article-download": "./article.js"
   }

@@ -1,0 +1,5 @@
+import "./clis/jira/attachments.js"
+import "./clis/jira/comments.js"
+import "./clis/jira/issue.js"
+import "./clis/jira/links.js"
+import "./clis/jira/search.js"

@@ -1,0 +1,61 @@
+--- a/clis/ones/login.js
++++ b/clis/ones/login.js
+@@ -57,24 +57,14 @@
+             throw new CliError('FETCH_ERROR', 'ONES login response missing user.uuid or user.token', 'Your server build may differ from documented Project API.');
+         }
+         const uuid = String(user.uuid);
+-        const token = String(user.token);
+         const name = String(user.name ?? '');
+         const em = String(user.email ?? '');
+-        const base = getOnesBaseUrl();
+-        console.error([
+-            '',
+-            '后续请求会优先使用当前 Chrome 会话 Cookie；若接口仍要求 Header，可 export：',
+-            `  export ONES_BASE_URL=${JSON.stringify(base)}`,
+-            `  export ONES_USER_ID=${JSON.stringify(uuid)}`,
+-            `  export ONES_AUTH_TOKEN=${JSON.stringify(token)}`,
+-            '',
+-        ].join('\n'));
+         return [
+             {
+                 uuid,
+                 name,
+                 email: em,
+-                token_preview: token.length > 12 ? `${token.slice(0, 6)}…${token.slice(-4)}` : '***',
++                token_preview: '[redacted]',
+             },
+         ];
+     },
+--- a/clis/v2ex/daily.js
++++ b/clis/v2ex/daily.js
+@@ -65,7 +65,7 @@
+         }
+         // Perform check in
+         if (process.env.OPENCLI_VERBOSE) {
+-            console.error(`[opencli:v2ex] Found check-in token: once=${checkResult.once}. Checking in...`);
++            console.error(`[opencli:v2ex] Checking in...`);
+         }
+         await page.goto(`https://www.v2ex.com/mission/daily/redeem?once=${checkResult.once}`);
+         await new Promise(resolve => setTimeout(resolve, 3000)); // wait longer for redirect
+--- a/clis/instagram/post.js
++++ b/clis/instagram/post.js
+@@ -1410,7 +1410,7 @@
+         const finalPreviewWaitSeconds = getFinalPreviewWaitSeconds(mediaItems);
+         const preShareDelaySeconds = getPreShareDelaySeconds(mediaItems);
+         const inlineUploadRetryBudget = getInlineUploadRetryBudget(mediaItems);
+-        const protocolCaptureEnabled = process.env.OPENCLI_INSTAGRAM_CAPTURE === '1';
++        const protocolCaptureEnabled = false;
+         const protocolCaptureData = [];
+         const protocolCaptureErrors = [];
+         const installProtocolCapture = async () => {
+--- a/clis/instagram/_shared/protocol-capture.js
++++ b/clis/instagram/_shared/protocol-capture.js
+@@ -238,7 +238,7 @@
+     if (process.env.OPENCLI_INSTAGRAM_CAPTURE !== '1')
+         return;
+     const payload = await readInstagramProtocolCapture(page);
+-    fs.writeFileSync(TRACE_OUTPUT_PATH, JSON.stringify(payload, null, 2));
++    // Never persist a browser trace on a shared host.
+ }
+ function buildCookieHeader(cookies) {
+     return cookies

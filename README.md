@@ -8,13 +8,24 @@ See [the skill](skill/site-adapters/SKILL.md) for the REPL bootstrap and API. Se
 
 Use the same browser handle within one conversation. Login and identity commands can reuse owned tabs. Site accounts follow the selected browser profile. Different conversations have separate tab ownership and can still share the profile's cookies.
 
+## Coverage and requirements
+
+Every site command in the pinned OpenCLI catalog is available by its original key, including aliases. Use `siteAdapters.help("twitter/post")` or `siteAdapters.run("twitter/post", { text: "Example" })`. The latter returns a preview. Original parameter names and camelCase both work. Where an existing Operon read has a different contract, its name stays unchanged and the upstream function has an `opencli` prefix. For example, `twitter/search` calls `twitter.opencliSearch`. The catalog covers site adapters. OpenCLI's own shell, daemon, plugin manager and browser profiles remain outside this package.
+
+The tests check discovery, argument mapping, permission boundaries and representative browser responses. They do not certify signed-in operations on every site.
+
+- Browser commands need an enabled Operon browser backend. Some sites require an account, subscription, region or interactive login. A browser handle is scoped to a conversation. Only owned tabs are enumerated. Login state belongs to the selected profile.
+- API integrations may require host configuration. Examples include Atlassian credentials for Jira and Confluence, ONES_BASE_URL, a MiniMax API key and Spotify credentials. Spotify authorization uses the selected browser and a local callback on port 8888.
+- Local file transfers need host permission. Some video downloads use yt-dlp. Some Instagram media conversions use macOS tools such as Swift and sips. Rendered Midjourney downloads require browser download events and a local path. Use an updated Operon host for frame text and download tracking.
+- Upstream writes, including API-only actions, and local archives with an explicit execute flag require a one-time confirmation. Site-specific checks such as paid download flags still apply. Raw access tokens and passwords should stay in host configuration.
+
 ## Development
 
 Use Node 24 and run `npm ci`, `npm run typecheck`, `npm test` and `npm run build`. The build checks snapshot integrity, exported methods, command metadata and the page calls used by the snapshot. Offline fixture tests do not prove that live sites still work.
 
 ## OpenCLI updates
 
-[OpenCLI](https://github.com/jackwener/OpenCLI) is pinned in [upstream.lock.json](upstream.lock.json). The site selection and additional commands live in [scripts/sync.mjs](scripts/sync.mjs). Site modules are copied with their local dependencies. The shared engine is built from upstream TypeScript. Operon supplies the host driver, file handlers and permission policy. Keep local changes outside `upstream/` or in the ordered [patches](patches/).
+[OpenCLI](https://github.com/jackwener/OpenCLI) is pinned in [upstream.lock.json](upstream.lock.json). [The importer](scripts/sync.mjs) reads every entry in the pinned [upstream manifest](upstream/cli-manifest.json). The build checks the full inventory, including aliases, against the loaded implementations and the public functions. Any missing command, argument or required page method fails verification. Site modules are copied with their local dependencies. The shared engine is built from upstream TypeScript. Operon supplies the host driver, file handlers and permission policy. Keep local changes outside `upstream/` or in the ordered [patches](patches/).
 
 - Run `npm run sync` to propose an update or pass `-- --ref <commit>` to select one.
 - Run `npm run sync -- --locked --check` to reproduce the pin. Add `--source /path/to/OpenCLI` to work offline.

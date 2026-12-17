@@ -1,0 +1,8 @@
+import "./clis/12306/auth.js"
+import "./clis/12306/me.js"
+import "./clis/12306/orders.js"
+import "./clis/12306/passengers.js"
+import "./clis/12306/price.js"
+import "./clis/12306/stations.js"
+import "./clis/12306/train.js"
+import "./clis/12306/trains.js"
