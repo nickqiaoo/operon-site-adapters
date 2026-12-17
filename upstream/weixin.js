@@ -1,0 +1,5 @@
+import "./clis/weixin/create-draft.js"
+import "./clis/weixin/create-sticker.js"
+import "./clis/weixin/download.js"
+import "./clis/weixin/drafts.js"
+import "./clis/weixin/search.js"

@@ -1,0 +1,5 @@
+import "./clis/google/images.js"
+import "./clis/google/news.js"
+import "./clis/google/search.js"
+import "./clis/google/suggest.js"
+import "./clis/google/trends.js"

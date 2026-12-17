@@ -1,0 +1,6 @@
+import "./clis/1688/assets.js"
+import "./clis/1688/download.js"
+import "./clis/1688/item.js"
+import "./clis/1688/auth.js"
+import "./clis/1688/search.js"
+import "./clis/1688/store.js"

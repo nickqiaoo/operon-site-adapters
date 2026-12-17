@@ -1,0 +1,7 @@
+import "./clis/jd/add-cart.js"
+import "./clis/jd/cart.js"
+import "./clis/jd/detail.js"
+import "./clis/jd/item.js"
+import "./clis/jd/auth.js"
+import "./clis/jd/reviews.js"
+import "./clis/jd/search.js"

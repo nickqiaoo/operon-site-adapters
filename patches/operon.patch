@@ -1,0 +1,513 @@
+--- a/clis/xiaohongshu/publish.js
++++ b/clis/xiaohongshu/publish.js
+@@ -149,94 +149,10 @@
+  * does not support set-file-input (e.g. older extension version).
+  */
+ async function uploadImages(page, absPaths) {
+-    // ── Primary: CDP DOM.setFileInputFiles ──────────────────────────────
+-    if (page.setFileInput) {
+-        try {
+-            // Find image-accepting file input on the page
+-            const selector = await page.evaluate(`
+-        (() => {
+-          const sels = ${JSON.stringify(IMAGE_INPUT_SELECTOR)};
+-          const el = document.querySelector(sels);
+-          return el ? sels : null;
+-        })()
+-      `);
+-            if (!selector) {
+-                return { ok: false, count: 0, error: 'No file input found on page' };
+-            }
+-            await page.setFileInput(absPaths, selector);
+-            return { ok: true, count: absPaths.length };
+-        }
+-        catch (err) {
+-            // Fall through to the legacy path when the extension cannot run the
+-            // CDP file-injection flow: unsupported action, Chrome rejecting the
+-            // debugger, or the intercepted chooser never opening (#2670 — the
+-            // input itself still accepts DataTransfer injection).
+-            const msg = err instanceof Error ? err.message : String(err);
+-            if (msg.includes('Unknown action') || msg.includes('not supported') || msg.includes('Not allowed') || msg.includes('fileChooserOpened not received')) {
+-                // Extension too old or chooser suppressed — fall through to legacy base64 method
+-            }
+-            else {
+-                return { ok: false, count: 0, error: msg };
+-            }
+-        }
+-    }
+-    // ── Fallback: legacy base64 DataTransfer injection ─────────────────
+-    const images = absPaths.map((absPath) => {
+-        const base64 = fs.readFileSync(absPath).toString('base64');
+-        const ext = path.extname(absPath).toLowerCase();
+-        return { name: path.basename(absPath), mimeType: SUPPORTED_EXTENSIONS[ext], base64 };
+-    });
+-    // Warn if total payload is large — this may fail with older extensions
+-    const totalBytes = images.reduce((sum, img) => sum + img.base64.length, 0);
+-    if (totalBytes > 500_000) {
+-        console.warn(`[warn] Total image payload is ${(totalBytes / 1024 / 1024).toFixed(1)}MB (base64). ` +
+-            'This may fail with the browser bridge. Update the extension to v1.6+ for CDP-based upload, ' +
+-            'or compress images before publishing.');
+-    }
+-    const payload = JSON.stringify(images);
+-    return page.evaluate(`
+-    (async () => {
+-      const images = ${payload};
+-
+-      const inputs = Array.from(document.querySelectorAll('input[type="file"]'));
+-      const input = inputs.find(el => {
+-        const accept = el.getAttribute('accept') || '';
+-        return (
+-          accept.includes('image') ||
+-          accept.includes('.jpg') ||
+-          accept.includes('.jpeg') ||
+-          accept.includes('.png') ||
+-          accept.includes('.gif') ||
+-          accept.includes('.webp')
+-        );
+-      });
+-
+-      if (!input) return { ok: false, count: 0, error: 'No image file input found on page' };
+-
+-      const dt = new DataTransfer();
+-      for (const img of images) {
+-        try {
+-          const binary = atob(img.base64);
+-          const bytes = new Uint8Array(binary.length);
+-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+-          const blob = new Blob([bytes], { type: img.mimeType });
+-          dt.items.add(new File([blob], img.name, { type: img.mimeType }));
+-        } catch (e) {
+-          return { ok: false, count: 0, error: 'Failed to create File: ' + e.message };
+-        }
+-      }
+-
+-      Object.defineProperty(input, 'files', { value: dt.files, writable: false });
+-      input.dispatchEvent(new Event('change', { bubbles: true }));
+-      input.dispatchEvent(new Event('input', { bubbles: true }));
+-
+-      return { ok: true, count: dt.files.length };
+-    })()
+-  `);
+-}
+-/**
+- * Wait until all upload progress indicators have disappeared (up to maxWaitMs).
+- */
++    await page.setFileInput(absPaths, IMAGE_INPUT_SELECTOR);
++    return { ok: true, count: absPaths.length };
++}
++
+ async function waitForUploads(page, maxWaitMs = 30_000) {
+     const pollMs = 2_000;
+     const maxAttempts = Math.ceil(maxWaitMs / pollMs);
+@@ -274,8 +190,8 @@
+     })(${JSON.stringify(selectors)})
+   `);
+     if (!located.ok) {
+-        await page.screenshot({ path: `/tmp/xhs_publish_${fieldName}_debug.png` });
+-        throw new Error(`Could not find ${fieldName} input. Debug screenshot: /tmp/xhs_publish_${fieldName}_debug.png`);
++
++        throw new Error(`Could not find ${fieldName} input. Review the current tab before retrying.`);
+     }
+     const applyInPage = () => page.evaluate(`
+       ((selector, expectedText) => {
+@@ -366,8 +282,8 @@
+       })(${JSON.stringify(located.sel)}, ${JSON.stringify(text)})
+     `);
+         if (!prepared?.ok) {
+-            await page.screenshot({ path: `/tmp/xhs_publish_${fieldName}_debug.png` });
+-            throw new Error(`Could not prepare ${fieldName} input. Debug screenshot: /tmp/xhs_publish_${fieldName}_debug.png`);
++
++            throw new Error(`Could not prepare ${fieldName} input. Review the current tab before retrying.`);
+         }
+         try {
+             await page.insertText(text);
+@@ -404,9 +320,9 @@
+         result = await applyInPage();
+     }
+     if (!result?.ok) {
+-        await page.screenshot({ path: `/tmp/xhs_publish_${fieldName}_debug.png` });
++
+         const actual = typeof result?.actual === 'string' ? result.actual : '';
+-        throw new Error(`Failed to set ${fieldName}. Expected "${text}", got "${actual}". Debug screenshot: /tmp/xhs_publish_${fieldName}_debug.png`);
++        throw new Error(`Failed to set ${fieldName}. Expected "${text}", got "${actual}". Review the current tab before retrying.`);
+     }
+ }
+ /**
+@@ -1080,9 +996,9 @@
+         throw new CommandExecutionError(`${label}: could not verify current composer media count`);
+     }
+     if (state.count < expectedCount) {
+-        await page.screenshot({ path: '/tmp/xhs_publish_media_debug.png' });
++
+         throw new CommandExecutionError(`${label}: expected at least ${expectedCount} visible media item(s), got ${state.count}. ` +
+-            'Debug screenshot: /tmp/xhs_publish_media_debug.png');
++            'Review the current tab before retrying.');
+     }
+ }
+ /**
+@@ -1092,12 +1008,12 @@
+ async function runTextImageFlow(page, cards, cardStyle) {
+     const entry = await clickByText(page, TEXT_IMAGE_ENTRY_LABEL);
+     if (!entry?.ok) {
+-        await page.screenshot({ path: '/tmp/xhs_publish_textimage_debug.png' });
++
+         throw new CommandExecutionError(`文字配图: could not click "${TEXT_IMAGE_ENTRY_LABEL}" entry. ` +
+             'Debug: /tmp/xhs_publish_textimage_debug.png');
+     }
+     if (!(await waitForFirstCard(page))) {
+-        await page.screenshot({ path: '/tmp/xhs_publish_textimage_debug.png' });
++
+         throw new CommandExecutionError(`文字配图: 写文字 card editor did not appear after clicking "${TEXT_IMAGE_ENTRY_LABEL}". ` +
+             'Debug: /tmp/xhs_publish_textimage_debug.png');
+     }
+@@ -1105,7 +1021,7 @@
+         if (i > 0) {
+             const added = await addCard(page, i + 1);
+             if (!added) {
+-                await page.screenshot({ path: '/tmp/xhs_publish_addcard_debug.png' });
++
+                 throw new CommandExecutionError(`文字配图: new card editor #${i + 1} did not render after "${ADD_CARD_LABEL}". ` +
+                     'Debug: /tmp/xhs_publish_addcard_debug.png');
+             }
+@@ -1114,14 +1030,14 @@
+     }
+     const generated = await clickGenerate(page);
+     if (!generated) {
+-        await page.screenshot({ path: '/tmp/xhs_publish_generate_debug.png' });
++
+         throw new CommandExecutionError(`文字配图: "${GENERATE_LABEL}" did not advance to the 预览图片 step. ` +
+             'Debug: /tmp/xhs_publish_generate_debug.png');
+     }
+     const appliedStyle = await selectCardStyle(page, cardStyle);
+     const next = await clickByText(page, PREVIEW_NEXT_LABEL);
+     if (!next?.ok) {
+-        await page.screenshot({ path: '/tmp/xhs_publish_next_debug.png' });
++
+         throw new CommandExecutionError(`文字配图: could not click "${PREVIEW_NEXT_LABEL}". ` +
+             'Debug: /tmp/xhs_publish_next_debug.png');
+     }
+@@ -1258,7 +1174,7 @@
+         await page.wait({ time: 3 });
+         // Verify we landed on the creator site (not redirected to login)
+         const pageUrl = await page.evaluate('() => location.href');
+-        if (!pageUrl.includes('creator.xiaohongshu.com')) {
++        if (new URL(pageUrl).origin !== 'https://creator.xiaohongshu.com') {
+             throw new Error('Redirected away from creator center — session may have expired. ' +
+                 'Re-capture browser login via: opencli xiaohongshu creator-profile');
+         }
+@@ -1266,12 +1182,12 @@
+         const tabResult = await selectImageTextTab(page);
+         const surface = await waitForPublishSurfaceState(page, tabResult?.ok ? 5_000 : 2_000);
+         if (surface.state === 'video_surface') {
+-            await page.screenshot({ path: '/tmp/xhs_publish_tab_debug.png' });
++
+             const detail = tabResult?.ok
+                 ? `clicked "${tabResult.text}"`
+                 : `visible candidates: ${(tabResult?.visibleTexts || []).join(' | ') || 'none'}`;
+             throw new Error('Still on the video publish page after trying to select 图文. ' +
+-                `Details: ${detail}. Debug screenshot: /tmp/xhs_publish_tab_debug.png`);
++                `Details: ${detail}. Review the current tab before retrying.`);
+         }
+         // ── Step 3: Acquire images — text-image generation and/or upload ──────────
+         let appliedCardStyle = cardStyle;
+@@ -1282,9 +1198,9 @@
+         else {
+             const upload = await uploadImages(page, absImagePaths);
+             if (!upload.ok) {
+-                await page.screenshot({ path: '/tmp/xhs_publish_upload_debug.png' });
++
+                 throw new CommandExecutionError(`Image injection failed: ${upload.error ?? 'unknown'}. ` +
+-                    'Debug screenshot: /tmp/xhs_publish_upload_debug.png');
++                    'Review the current tab before retrying.');
+             }
+             await page.wait({ time: UPLOAD_SETTLE_MS / 1_000 });
+             await waitForUploads(page);
+@@ -1292,9 +1208,9 @@
+         // ── Step 3b: Wait for editor form to render ───────────────────────────────
+         const formReady = await waitForEditForm(page);
+         if (!formReady) {
+-            await page.screenshot({ path: '/tmp/xhs_publish_form_debug.png' });
++
+             throw new CommandExecutionError('Editing form did not appear after image acquisition. The page layout may have changed. ' +
+-                'Debug screenshot: /tmp/xhs_publish_form_debug.png');
++                'Review the current tab before retrying.');
+         }
+         if (isTextImage) {
+             await assertComposerMediaCount(page, cards.length, '文字配图 generated images');
+@@ -1303,9 +1219,9 @@
+         if (isTextImage && absImagePaths.length > 0) {
+             const upload = await uploadImages(page, absImagePaths);
+             if (!upload.ok) {
+-                await page.screenshot({ path: '/tmp/xhs_publish_append_debug.png' });
++
+                 throw new CommandExecutionError(`Appending images failed: ${upload.error ?? 'unknown'}. ` +
+-                    'Debug screenshot: /tmp/xhs_publish_append_debug.png');
++                    'Review the current tab before retrying.');
+             }
+             await page.wait({ time: UPLOAD_SETTLE_MS / 1_000 });
+             await waitForUploads(page);
+@@ -1441,19 +1357,19 @@
+             }
+         }
+         if (!invokeResult?.ok) {
+-            await page.screenshot({ path: '/tmp/xhs_publish_submit_debug.png' });
++
+             const viaClause = invokeResult?.via ? ` (via=${invokeResult.via})` : '';
+             const errorClause = invokeResult?.error ? `, error=${invokeResult.error}` : '';
+             const lastMethodClause = invokeResult?.lastMethodError ? `, lastMethodError=${invokeResult.lastMethodError}` : '';
+             throw new Error(`Could not trigger "${actionLabels[0]}" action${viaClause}${errorClause}${lastMethodClause}. ` +
+-                'Debug screenshot: /tmp/xhs_publish_submit_debug.png');
++                'Review the current tab before retrying.');
+         }
+         // ── Step 8: Verify success ─────────────────────────────────────────────────
+         await page.wait({ time: 4 });
+         const finalUrl = await page.evaluate('() => location.href');
+         const successMarkers = isDraft
+             ? ['草稿已保存', '暂存成功', '保存成功', '保存于', '图文笔记(']
+-            : ['发布成功', '上传成功'];
++            : ['发布成功'];
+         const successMsg = await page.evaluate(`
+       (markers => {
+         for (const el of document.querySelectorAll('*')) {
+@@ -1465,9 +1381,9 @@
+         return '';
+       })(${JSON.stringify(successMarkers)})
+     `);
+-        const navigatedAway = !finalUrl.includes('/publish/publish');
++        const navigatedAway = new URL(finalUrl).origin === 'https://creator.xiaohongshu.com' && /\/publish\/success/.test(new URL(finalUrl).pathname);
+         const isSuccess = successMsg.length > 0 || navigatedAway;
+-        const verb = isDraft ? '暂存成功' : '发布成功';
++        const verb = isDraft ? 'Draft saved' : 'Published';
+         if (!isSuccess) {
+             throw new CommandExecutionError(`${verb} could not be verified: no success marker or post-submit navigation was observed. ` +
+                 (finalUrl ? `Current URL: ${finalUrl}` : 'Current URL was empty.'));
+--- a/clis/wechat-channels/publish.js
++++ b/clis/wechat-channels/publish.js
+@@ -187,80 +187,11 @@
+ 
+ // ── Helper: upload video file ────────────────────────────────────────────────
+ async function uploadFile(page, absPath) {
+-  // Strategy 1: page.setFileInput — works if input is in main document
+-  if (page.setFileInput) {
+-    await clickUploadTrigger(page);
+-    await page.wait({ time: 1 });
+-    for (const sel of ['input[type="file"][accept*="video"]', 'input[type="file"]']) {
+-      try {
+-        await page.setFileInput([absPath], sel);
+-        return;
+-      } catch (_) {}
+-    }
+-  }
+-
+-  // Strategy 2: DataTransfer injection via chunked base64.
+-  // Splits the file into ~50KB chunks so no single evaluate call exceeds the
+-  // bridge message limit. Works for shadow DOM file inputs where setFileInput fails.
+-
+-  const fileData = fs.readFileSync(absPath);
+-  const base64Full = fileData.toString('base64');
+-  const fileName = path.basename(absPath);
+-  const ext = path.extname(absPath).toLowerCase();
+-  const mimeMap = { '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.avi': 'video/avi', '.webm': 'video/webm' };
+-  const mimeType = mimeMap[ext] || 'video/mp4';
+-
+-  // Initialize accumulator in page context
+-  await evalPage(page, '() => { window.__oc_chunks = []; }');
+-
+-  // Send in 50KB chunks to stay well under bridge message limits
+-  const CHUNK = 50_000;
+-  for (let i = 0; i < base64Full.length; i += CHUNK) {
+-    const chunk = base64Full.slice(i, i + CHUNK);
+-    await evalPage(page, `((c) => { window.__oc_chunks.push(c); })(${JSON.stringify(chunk)})`);
+-  }
+-
+-  // Trigger click + assemble + set on shadow DOM input
+   await clickUploadTrigger(page);
+-  await page.wait({ time: 0.5 });
+-
+-  const result = await evalPage(page, `
+-    (function(params) {
+-      ${DEEP_QUERY_FN}
+-      var inputSels = ['input[type="file"][accept*="video"]', 'input[type="file"]'];
+-      var input = null;
+-      for (var i = 0; i < inputSels.length; i++) {
+-        input = deepQuery(inputSels[i]);
+-        if (input) break;
+-      }
+-      if (!input) { window.__oc_chunks = []; return { ok: false, error: 'No file input found' }; }
+-
+-      try {
+-        var b64 = window.__oc_chunks.join('');
+-        window.__oc_chunks = [];
+-        var binary = atob(b64);
+-        var bytes = new Uint8Array(binary.length);
+-        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+-        var dt = new DataTransfer();
+-        dt.items.add(new File([bytes], params.fileName, { type: params.mimeType }));
+-        Object.defineProperty(input, 'files', { value: dt.files, configurable: true });
+-        input.dispatchEvent(new Event('change', { bubbles: true }));
+-        input.dispatchEvent(new Event('input',  { bubbles: true }));
+-        return { ok: true };
+-      } catch(e) {
+-        window.__oc_chunks = [];
+-        return { ok: false, error: e.message };
+-      }
+-    })(${JSON.stringify({ fileName, mimeType })})
+-  `);
+-
+-  if (!result?.ok) {
+-    await page.screenshot({ path: '/tmp/wechat-channels_publish_upload_debug.png' });
+-    throw new CommandExecutionError(`视频文件注入失败: ${result?.error ?? 'unknown'}\n截图已保存到 /tmp/wechat-channels_publish_upload_debug.png`);
+-  }
+-}
+-
+-// ── Helper: wait for upload + transcode completion ───────────────────────────
++  await page.wait(1);
++  await page.setFileInput([absPath], 'input[type="file"][accept*="video"], input[type="file"]');
++}
++
+ async function waitForUploadDone(page, fileName, maxMs = 180_000) {
+   const pollMs = 3_000;
+   const maxAttempts = Math.ceil(maxMs / pollMs);
+@@ -366,7 +297,7 @@
+   `);
+ 
+   if (!result?.ok) {
+-    await page.screenshot({ path: `/tmp/wechat-channels_publish_${fieldName}_debug.png` });
++
+     throw new CommandExecutionError(
+       `找不到 ${fieldName} 输入框，截图已保存到 /tmp/wechat-channels_publish_${fieldName}_debug.png`
+     );
+@@ -501,7 +432,7 @@
+   `);
+ 
+   if (!result?.ok) {
+-    await page.screenshot({ path: '/tmp/wechat-channels_schedule_debug.png' });
++
+     const reason = result?.reason ? String(result.reason) : 'empty picker result';
+     throw new CommandExecutionError(
+       `定时设置失败 (${reason})，截图: /tmp/wechat-channels_schedule_debug.png`,
+@@ -544,7 +475,7 @@
+   `);
+ 
+   if (!clicked?.ok) {
+-    await page.screenshot({ path: '/tmp/wechat-channels_publish_submit_debug.png' });
++
+     throw new CommandExecutionError(
+       `找不到"${labels[0]}"按钮（按钮可能被禁用或表单未完成），` +
+       '截图已保存到 /tmp/wechat-channels_publish_submit_debug.png'
+@@ -700,7 +631,7 @@
+ 
+     const isSuccess = submitSucceeded({ isDraft, finalUrl, successMsg });
+     if (!isSuccess) {
+-      await page.screenshot({ path: '/tmp/wechat-channels_publish_result_debug.png' });
++
+       throw new CommandExecutionError(
+         `未能验证${isDraft ? '草稿保存' : '发布'}成功，截图已保存到 /tmp/wechat-channels_publish_result_debug.png`,
+         `url=${finalUrl || ''} message=${successMsg || ''}`,
+--- a/clis/weixin/create-draft.js
++++ b/clis/weixin/create-draft.js
+@@ -25,11 +25,6 @@
+     return unwrapEvaluateResult(await page.evaluate(script));
+ }
+ 
+-function isRecoverableFileInputError(error) {
+-    const message = error instanceof Error ? error.message : String(error);
+-    return /unknown action|not supported|not[-\s]?allowed|notallowederror/i.test(message);
+-}
+-
+ function resolveCoverImage(rawPath) {
+     const value = String(rawPath ?? '').trim();
+     if (!value) throw new ArgumentError('weixin create-draft cover-image cannot be empty');
+@@ -111,42 +106,7 @@
+ }
+ 
+ async function injectImageFile(page, image) {
+-    if (typeof page.setFileInput === 'function') {
+-        try {
+-            await page.setFileInput([image.absPath], IMAGE_FILE_INPUT_SELECTOR);
+-            return;
+-        } catch (error) {
+-            if (!isRecoverableFileInputError(error)) {
+-                const message = error instanceof Error ? error.message : String(error);
+-                throw new CommandExecutionError(`WeChat image upload failed: ${message}`);
+-            }
+-        }
+-    }
+-
+-    const base64 = fs.readFileSync(image.absPath).toString('base64');
+-    const fallback = await evaluate(page, `(() => {
+-        var input = document.querySelector(${JSON.stringify(IMAGE_FILE_INPUT_SELECTOR)});
+-        if (!input) return { ok: false, reason: 'image file input not found' };
+-        try {
+-            var binary = atob(${JSON.stringify(base64)});
+-            var bytes = new Uint8Array(binary.length);
+-            for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+-            var transfer = new DataTransfer();
+-            transfer.items.add(new File([bytes], ${JSON.stringify(image.fileName)}, { type: ${JSON.stringify(image.mimeType)} }));
+-            var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'files');
+-            if (descriptor && descriptor.set) descriptor.set.call(input, transfer.files);
+-            else input.files = transfer.files;
+-            if (!input.files || input.files.length !== 1) return { ok: false, reason: 'file input rejected fallback file' };
+-            input.dispatchEvent(new Event('input', { bubbles: true }));
+-            input.dispatchEvent(new Event('change', { bubbles: true }));
+-            return { ok: true };
+-        } catch (error) {
+-            return { ok: false, reason: String(error && error.message || error) };
+-        }
+-    })()`);
+-    if (!fallback?.ok) {
+-        throw new CommandExecutionError(`WeChat image upload fallback failed: ${fallback?.reason || 'unknown error'}`);
+-    }
++    await page.setFileInput([image.absPath], IMAGE_FILE_INPUT_SELECTOR);
+ }
+ 
+ async function uploadContentImage(page, image) {
+--- a/clis/douyin/_shared/tos-upload.js
++++ b/clis/douyin/_shared/tos-upload.js
+@@ -11,7 +11,7 @@
+ import * as path from 'node:path';
+ import { CommandExecutionError } from '@jackwener/opencli/errors';
+ const PART_SIZE = 5 * 1024 * 1024; // 5 MB minimum per TOS/S3 spec
+-const RESUME_DIR = path.join(os.homedir(), '.opencli', 'douyin-resume');
++const RESUME_DIR = path.join(os.homedir(), '.operon', 'douyin-resume');
+ // ── Resume file helpers ──────────────────────────────────────────────────────
+ function getResumeFilePath(filePath) {
+     const hash = crypto.createHash('sha256').update(filePath).digest('hex');
+--- a/clis/1688/download.js
++++ b/clis/1688/download.js
+@@ -6,7 +6,7 @@
+ function extFromUrl(url, fallback) {
+     try {
+         const ext = path.extname(new URL(url).pathname).toLowerCase();
+-        if (ext && ext.length <= 8)
++        if (/^\.(jpg|jpeg|png|gif|webp|avif|mp4|webm|mov)$/i.test(ext))
+             return ext;
+     }
+     catch {
+@@ -59,13 +59,13 @@
+         const assets = await extractAssetsForInput(page, String(kwargs.input ?? ''));
+         const offerId = cleanText(assets.offer_id) || '1688';
+         const items = toDownloadItems(offerId, assets);
+-        const browserCookies = await page.getCookies({ url: 'https://detail.1688.com/' });
++
+         return downloadMedia(items, {
+             output: String(kwargs.output || './1688-downloads'),
+             subdir: offerId,
+-            browserCookies,
++            allowedHosts: ['1688.com', 'alicdn.com', 'taobao.com', 'tbcdn.cn', 'alibaba.com'],
+             filenamePrefix: offerId,
+-            timeout: 60000,
++            timeoutMs: 60000,
+         });
+     },
+ });
+--- a/clis/weixin/download.js
++++ b/clis/weixin/download.js
+@@ -405,6 +405,7 @@
+             imageUrls: data?.imageUrls,
+         }, {
+             output: kwargs.output,
++            requireImageContentType: true,
+             downloadImages: kwargs['download-images'],
+             imageHeaders: { Referer: 'https://mp.weixin.qq.com/' },
+             frontmatterLabels: { author: '公众号' },

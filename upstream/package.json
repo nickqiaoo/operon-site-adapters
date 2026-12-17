@@ -1,0 +1,14 @@
+{
+  "name": "@jackwener/opencli",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": "./engine.js",
+    "./errors": "./engine.js",
+    "./logger": "./engine.js",
+    "./browser/utils": "./engine.js",
+    "./utils": "./engine.js",
+    "./download/media-download": "./media.js",
+    "./download/article-download": "./article.js"
+  }
+}

@@ -1,0 +1,39 @@
+name: Review upstream changes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 3 * * 1'
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: opencli-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      # Only parse and bundle upstream sources here. Do not run upstream code
+      # with write credentials. No signing key is stored in this repository.
+      - run: npm run sync
+      - name: Submit a review branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- upstream upstream.lock.json skill/site-adapters/SKILL.md
+          git diff --cached --quiet && exit 0
+          revision=$(jq -r .revision upstream.lock.json)
+          branch="sync/opencli-$revision"
+          gh auth setup-git
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync OpenCLI $revision"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --head "$branch" --base main --title "Review OpenCLI $revision" --body "Review writes, new dependencies, session and file access. Run npm run typecheck, npm test and npm run build before merging. Distribution requires a separate signature."

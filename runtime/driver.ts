@@ -1,0 +1,260 @@
+import { CDPBasePage, buildEvaluateExpression } from "../upstream/engine.js"
+import { CommandExecutionError, SiteAdapterError } from "../errors.ts"
+import type { SiteBrowser, SiteBrowserTab } from "../types.ts"
+import type { SiteAdapterBridge } from "./bridge.ts"
+import type { Entry } from "./catalog.ts"
+
+type Binding = ReturnType<SiteAdapterBridge["bind"]>
+type Capture = Awaited<ReturnType<SiteAdapterBridge["capture"]>>
+type IdleTab = { owner: string; tab: SiteBrowserTab; url: string }
+
+// Objects originate in the owning REPL context. Never list, claim or finalize a
+// user's tabs. A second handle for the same backend still shares the write lock.
+const idle = new WeakMap<SiteBrowser, Map<string, IdleTab>>()
+const busy = new Set<string>()
+const extraHosts: Record<string, string[]> = {
+  jd: ["cart.jd.com"],
+  taobao: ["www.taobao.com"],
+  twitter: ["twitter.com"],
+  youtube: ["youtube.com"],
+  weibo: ["www.weibo.com"],
+}
+
+export function executionSignal(): AbortSignal | undefined {
+  const get = Reflect.get(globalThis, Symbol.for("operon.execution.signal"))
+  return typeof get === "function" ? get() : undefined
+}
+
+export class OperonPage extends CDPBasePage {
+  private readonly owned = new Map<string, SiteBrowserTab>()
+  private active?: string
+  private capture?: Capture
+  private next = 0
+  private closed = false
+  private readonly binding: Binding
+  private readonly bridge: SiteAdapterBridge
+  private readonly entry: Entry
+  private readonly signal?: AbortSignal
+
+  constructor(entry: Entry, bridge: SiteAdapterBridge, binding: Binding, signal?: AbortSignal) {
+    super()
+    this.entry = entry
+    this.bridge = bridge
+    this.binding = binding
+    this.signal = signal
+  }
+
+  private check() {
+    this.signal?.throwIfAborted()
+    if (this.closed) throw new Error("Adapter session ended")
+  }
+
+  private own(tab: SiteBrowserTab) {
+    this.active = String(++this.next)
+    this.owned.set(this.active, tab)
+    return this.active
+  }
+
+  async resume(saved?: IdleTab) {
+    if (!saved || saved.owner !== this.binding.owner) return
+    // A user may have closed the tab, or navigated away. In either case leave it alone.
+    const url = await saved.tab.url?.().catch(() => undefined)
+    this.check()
+    if (url === saved.url) this.own(saved.tab)
+  }
+
+  async newTab(url?: string) {
+    this.check()
+    const tab = await this.binding.open()
+    if (this.closed || this.signal?.aborted) {
+      await tab.close?.().catch(() => {})
+      throw new Error("Adapter session ended")
+    }
+    const id = this.own(tab)
+    if (url) await this.goto(url)
+    return id
+  }
+
+  private async current() {
+    this.check()
+    if (!this.active) await this.newTab()
+    const tab = this.owned.get(this.active!)
+    if (!tab) throw new Error("Adapter tab is unavailable")
+    return tab
+  }
+
+  private async target() {
+    const tab = await this.current()
+    if (this.entry.access === "write" && this.entry.name !== "login") {
+      const url = new URL((await tab.url?.()) || "about:blank")
+      if (
+        url.protocol !== "https:" ||
+        url.port ||
+        !(url.hostname === this.entry.domain || extraHosts[this.entry.site]?.includes(url.hostname))
+      ) {
+        throw new CommandExecutionError(
+          "The write destination changed. Check the selected account and website.",
+        )
+      }
+    }
+    this.check()
+    return tab
+  }
+
+  getActivePage() {
+    return this.active
+  }
+  setActivePage(id?: string) {
+    this.check()
+    if (id && !this.owned.has(id)) throw new Error("Unowned adapter tab")
+    this.active = id
+  }
+  async selectTab(id: string | number) {
+    const key = typeof id === "number" ? [...this.owned.keys()][id] : id
+    if (!key) throw new Error("Unknown adapter tab")
+    this.setActivePage(key)
+  }
+  async tabs() {
+    return Promise.all(
+      [...this.owned].map(async ([id, tab], index) => ({
+        id,
+        index,
+        url: await tab.url?.(),
+        active: id === this.active,
+      })),
+    )
+  }
+  async closeTab(id: string | number | undefined = this.active) {
+    const key = typeof id === "number" ? [...this.owned.keys()][id] : id
+    if (!key) return
+    const tab = this.owned.get(key)
+    if (!tab) throw new Error("Unowned adapter tab")
+    this.owned.delete(key)
+    if (key === this.active) this.active = undefined
+    await tab.close?.()
+  }
+  async closeWindow() {
+    this.capture?.stop()
+    this.capture = undefined
+    await Promise.allSettled([...this.owned.keys()].map((id) => this.closeTab(id)))
+  }
+  async finish(keep: boolean) {
+    this.closed = true
+    const tab = this.active && this.owned.get(this.active)
+    let saved: IdleTab | undefined
+    if (keep && tab) {
+      const url = await tab.url?.().catch(() => undefined)
+      if (url && !this.signal?.aborted) {
+        this.owned.delete(this.active!)
+        saved = { tab, url, owner: this.binding.owner }
+      }
+    }
+    await this.closeWindow()
+    return saved
+  }
+
+  async goto(url: string, options?: { waitUntil?: string; settleMs?: number }) {
+    const target = new URL(url)
+    if (target.protocol !== "https:" || target.username || target.password || target.port) {
+      throw new Error("Expected a secure site URL")
+    }
+    if (
+      this.entry.access === "write" &&
+      this.entry.name !== "login" &&
+      target.hostname !== this.entry.domain &&
+      !extraHosts[this.entry.site]?.includes(target.hostname)
+    ) {
+      throw new Error("Unexpected write destination")
+    }
+    await (await this.current()).goto(url, { timeoutMs: 30000 })
+    if (options?.settleMs) await this.sleep(options.settleMs / 1000)
+  }
+  async getCurrentUrl() {
+    return (await (await this.current()).url?.()) ?? null
+  }
+  async evaluate(script: string | ((...args: never[]) => unknown), ...args: unknown[]) {
+    return this.bridge.evaluate(await this.target(), buildEvaluateExpression(script, args))
+  }
+  // Never replay a script after navigation. A lost acknowledgement may follow a successful post.
+  evaluateOnce(script: string) {
+    return this.evaluate(script)
+  }
+  async readCookies({ url, domain }: { url?: string; domain?: string }) {
+    return this.bridge.getCookies(await this.current(), [url || "https://" + domain])
+  }
+  async cdp(method: string, params: Record<string, unknown> = {}) {
+    return this.bridge.input(await this.target(), method, params)
+  }
+  async insertText(text: string) {
+    await this.cdp("Input.insertText", { text })
+  }
+  async setFileInput(files: string[], selector = 'input[type="file"]') {
+    if (this.entry.access !== "write") throw new Error("Uploads require a confirmed write")
+    await this.bridge.upload(await this.target(), "https://" + this.entry.domain, files, selector)
+  }
+  async screenshot(options?: { fullPage?: boolean }) {
+    const bytes = await (await this.current()).screenshot?.({ fullPage: options?.fullPage })
+    if (!bytes) throw new Error("Screenshot unavailable")
+    return Buffer.from(bytes).toString("base64")
+  }
+  async startNetworkCapture(pattern: string) {
+    this.capture?.stop()
+    const capture = await this.bridge.capture(await this.target(), pattern)
+    if (this.closed || this.signal?.aborted) {
+      capture.stop()
+      this.check()
+    }
+    this.capture = capture
+    return true
+  }
+  async readNetworkCapture(options?: { retainIncomplete?: boolean }) {
+    return this.capture?.read(Boolean(options?.retainIncomplete)) ?? []
+  }
+}
+
+export async function withSession<T>(
+  entry: Entry,
+  browser: SiteBrowser,
+  bridge: SiteAdapterBridge,
+  binding: Binding,
+  action: (page: OperonPage) => Promise<T>,
+  manual = false,
+): Promise<T> {
+  const write = entry.access === "write"
+  const persistent = entry.siteSession === "persistent"
+  const keys = []
+  if (write) keys.push(JSON.stringify([binding.backend, entry.site]))
+  if (persistent) keys.push(JSON.stringify([binding.backend, entry.site, binding.owner]))
+  if (keys.some((key) => busy.has(key)))
+    throw new SiteAdapterError("SESSION_BUSY", "A site command is already in progress.")
+  for (const key of keys) busy.add(key)
+  const cache = idle.get(browser) ?? new Map<string, IdleTab>()
+  idle.set(browser, cache)
+  const signal = executionSignal()
+  const page = new OperonPage(entry, bridge, binding, signal)
+  const cancel = () => {
+    void page.finish(false)
+  }
+  signal?.addEventListener("abort", cancel, { once: true })
+  let succeeded = false
+  try {
+    signal?.throwIfAborted()
+    if (persistent) {
+      const saved = cache.get(entry.site)
+      cache.delete(entry.site)
+      await page.resume(saved)
+    }
+    const result = await action(page)
+    signal?.throwIfAborted()
+    succeeded = true
+    return result
+  } finally {
+    signal?.removeEventListener("abort", cancel)
+    try {
+      const saved = await page.finish(succeeded && (persistent || manual) && !signal?.aborted)
+      if (saved && persistent && !manual) cache.set(entry.site, saved)
+    } finally {
+      for (const key of keys) busy.delete(key)
+    }
+  }
+}

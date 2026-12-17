@@ -1,0 +1,1080 @@
+{
+  "repo": "https://github.com/jackwener/OpenCLI.git",
+  "revision": "f0a9f7d2a4d5f59d7b03d0571075e4d8eaf20fec",
+  "version": "2.1.0",
+  "dependencies": [
+    "@jackwener/opencli/browser/utils",
+    "@jackwener/opencli/download/article-download",
+    "@jackwener/opencli/download/media-download",
+    "@jackwener/opencli/errors",
+    "@jackwener/opencli/logger",
+    "@jackwener/opencli/registry",
+    "@jackwener/opencli/utils",
+    "acorn",
+    "node:async_hooks",
+    "node:crypto",
+    "node:fs",
+    "node:os",
+    "node:path",
+    "node:vm",
+    "turndown"
+  ],
+  "commands": {
+    "1688/assets": [
+      "read",
+      true,
+      "www.1688.com",
+      "c8f39b5b4f98c89cdbfed2351a4d16e256d3dc5e53526f5bf4834a11f8ae86c7"
+    ],
+    "1688/download": [
+      "read",
+      true,
+      "www.1688.com",
+      "c99e0a0ff31bdc8aef8bc6db7e87f511259db75cb8a1d55b3a02edaa3eb5f32e"
+    ],
+    "1688/item": [
+      "read",
+      true,
+      "www.1688.com",
+      "25eab8978ebe7df2ac34ce182549bc397ae895790adc9ecc2b48f65e94d1fb46"
+    ],
+    "1688/login": [
+      "write",
+      true,
+      "1688.com",
+      "c1817358bbd3928bc0dcbd456dabc3097eea20c8ae9b9375693077c17a1ee2a7"
+    ],
+    "1688/search": [
+      "read",
+      true,
+      "www.1688.com",
+      "f1928b06d6d941c331b27ee97ee9cb81b68b67411ec041833560901c06c00cd4"
+    ],
+    "1688/store": [
+      "read",
+      true,
+      "www.1688.com",
+      "fded7c3c8f5d67dfd1e53cef57e74ee493b53f5124660503629bec70ad52fbf6"
+    ],
+    "1688/whoami": [
+      "read",
+      true,
+      "1688.com",
+      "a84038cc42d9ab76bbe78edb4749a41eacf4eca7850839bad2ae8614927d44d1"
+    ],
+    "36kr/article": [
+      "read",
+      true,
+      "www.36kr.com",
+      "da72b99c8983627a2096cb2bd00f8cc291b5c15977ed0beb1219a7c03fe0098a"
+    ],
+    "36kr/hot": [
+      "read",
+      true,
+      "www.36kr.com",
+      "285fc186aad713105f10e989341b7c90242a1eb2c6d288b45714ca670d57f876"
+    ],
+    "36kr/news": [
+      "read",
+      false,
+      "www.36kr.com",
+      "8a1372cd67de0c11568dc6e4117c729b95160993ed5c3eebecdeef574a57f759"
+    ],
+    "36kr/search": [
+      "read",
+      true,
+      "www.36kr.com",
+      "01ca6d38e2ff1f0a49432b8940e5bff03cee59f277aa3375e3a644a623cb967d"
+    ],
+    "bbc/news": [
+      "read",
+      false,
+      "www.bbc.com",
+      "3c495f224da72b30ca66335a1b93dc58474dcbd7d8b735eadc2bf096f9506c79"
+    ],
+    "bbc/topic": [
+      "read",
+      false,
+      "www.bbc.com",
+      "81ee245af6242dc674fc21994025868d155ab658ee5edc482de9d7db59d4941e"
+    ],
+    "bloomberg/businessweek": [
+      "read",
+      true,
+      "www.bloomberg.com",
+      "e0f1d61953e9c36901c5b55d449b9b521cfdc1f26e3993a8823d5dce6e8f18e6"
+    ],
+    "bloomberg/crypto": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "c437387b1dcdaf8cbd4473ff1176b7ac5a09581d96a3dd2203ed9af24afd62ff"
+    ],
+    "bloomberg/economics": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "4c0ae1b5fc2ccf0921883db1096ef945eb4a371c048296af981039e9896866a0"
+    ],
+    "bloomberg/feeds": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "6cf0f9b682baecd7e7a5ff5f19ad1c9d421b0ae8e693ee4ffa5c44710d1b05f5"
+    ],
+    "bloomberg/green": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "f656b1024c8871fb56efd27f12c236898b9e6adef2f701cf38dfc22b1b4a70e1"
+    ],
+    "bloomberg/industries": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "6a6fb714ee62528471f3d30f0360805903ff1fee4a193146a752a09a9ae23f67"
+    ],
+    "bloomberg/main": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "8d88456a25a06dea7734b61969860f44d8056357bce033c994b0e63e313e3137"
+    ],
+    "bloomberg/markets": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "f054727c16860f1d5fac628afd68ecfa88f8b4fe69619e3400553b71c12fc6f6"
+    ],
+    "bloomberg/news": [
+      "read",
+      true,
+      "www.bloomberg.com",
+      "bee55632a5ceb43d809ee20b6815540fc761c35380e85ab26591e8b33c1cee96"
+    ],
+    "bloomberg/opinions": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "925ec4078303c2f8500a1792ed6e6529c24894a69903f5c8c3db451609bb459c"
+    ],
+    "bloomberg/politics": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "f6d5c36156e801fd30870d6e4fe3f89343af114244c5471337c8702e8598316a"
+    ],
+    "bloomberg/pursuits": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "a4123f33d699b54e98a502d6a25fef4ef1f78f28752f769a3a48a01c2b1578eb"
+    ],
+    "bloomberg/tech": [
+      "read",
+      false,
+      "feeds.bloomberg.com",
+      "63a7864e903b768e54ac8d75761a94a46a9834c33f3841cf8c17390634e43824"
+    ],
+    "douyin/activities": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "c3ea26546c58321446b1c2b59c166f02a7c0c5db1107a9c1714668b9d7ad229e"
+    ],
+    "douyin/collections": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "e1123d8973ae6d6ed755a42c009d29bcdbba5003ceae2fa1461031f2cab54eaf"
+    ],
+    "douyin/delete": [
+      "write",
+      true,
+      "creator.douyin.com",
+      "44c04c39c0943c44f50931746def36f6005278d3c2ca6f7f739580583f764b45"
+    ],
+    "douyin/detail": [
+      "read",
+      true,
+      "www.douyin.com",
+      "7a79ff7f4168c14c31011babb38c1c974c37c45bcd95f8806e19b84750b19ee6"
+    ],
+    "douyin/draft": [
+      "write",
+      true,
+      "creator.douyin.com",
+      "5e27768d97a17d2d96b6e888077f91f961ea15ba128d8bd83824c65b6daa8b3f"
+    ],
+    "douyin/drafts": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "b2118400dbfab45998c80c1ce968486367ccc9c6a0ce9195dcb61fd324efc184"
+    ],
+    "douyin/hashtag": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "92775ac17ebe7686f4d417daa610e6f060f598cbcef974c1f9762d44f5006dbe"
+    ],
+    "douyin/location": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "e820ef7d3bfd5db80bda0748a2ac4a36ff5f0a456563080508f283f019370588"
+    ],
+    "douyin/login": [
+      "write",
+      true,
+      "creator.douyin.com",
+      "1747ccaf045bf69c4c2af4b169b497e26ee9b8bfb5b650436dd3800778ace9f5"
+    ],
+    "douyin/profile": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "b64724b8b765049ffacd43986d8059982b602950a4d36dd32ed26c3cbc0c0b0e"
+    ],
+    "douyin/publish": [
+      "write",
+      true,
+      "creator.douyin.com",
+      "ed8dd637e01146bc6e071725908c711a5e0685d9991fcfae744c09845c0c53c6"
+    ],
+    "douyin/search": [
+      "read",
+      true,
+      "www.douyin.com",
+      "05348894c25559f7fe72fb4f53ba5ca0a13e4a125c6fbacd1dbde7a87f7f6bb3"
+    ],
+    "douyin/stats": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "c8806ac45e348d9baa830051a517f79408c33b92e85a225dd8213a885a3ee0e3"
+    ],
+    "douyin/update": [
+      "write",
+      true,
+      "creator.douyin.com",
+      "7ac8ff3dbf54a9d0a025b078f265ed1bd7cb1e5719165f86b7842d7975cf2da0"
+    ],
+    "douyin/user-videos": [
+      "read",
+      true,
+      "www.douyin.com",
+      "3c2079fc1549ae83351be5bf96691a89676959a61610944620d731ad75dea402"
+    ],
+    "douyin/videos": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "8209a23fa95420bc848323b306936357746450c83f33c05aa9f9313d0bab53a5"
+    ],
+    "douyin/whoami": [
+      "read",
+      true,
+      "creator.douyin.com",
+      "a2d41f80b31f0d1d2aac08f107a42ef4389f43131c4b2a8489e1d249e6beb91a"
+    ],
+    "duckduckgo/search": [
+      "read",
+      true,
+      "html.duckduckgo.com",
+      "cb0350fef0875b2f34d3ec85e97c0c4bbb7a0eb7808742b93b5f60be51528926"
+    ],
+    "duckduckgo/suggest": [
+      "read",
+      false,
+      "duckduckgo.com",
+      "f5531e46a2b9b088d3ba2deef2ac1eba916ee1b8a896d93dd6b4b2319f403e63"
+    ],
+    "google/images": [
+      "read",
+      true,
+      "google.com",
+      "6c2a86a6d65caef1adf73f9d61253be68b02e78b5b6a727b46b3f3a107cf5773"
+    ],
+    "google/news": [
+      "read",
+      false,
+      "google.com",
+      "b4c15329114d9a552003fc3cd8fb975b22ec5d69193acaf6624d4fd6a44231ba"
+    ],
+    "google/search": [
+      "read",
+      true,
+      "google.com",
+      "aa3cac8ceedc727528163f3451bbcdc6ce9082ad0e69e480ca9126810c0e31fd"
+    ],
+    "google/suggest": [
+      "read",
+      false,
+      "google.com",
+      "72cff00c06704fbffe45d6489486ca8271a68cc44e845fa7b22b830481ccf915"
+    ],
+    "google/trends": [
+      "read",
+      false,
+      "google.com",
+      "787530339cd1bf5f3b7b1f98962088ff506a09262e71aa422edef5a4bddaae19"
+    ],
+    "google-scholar/cite": [
+      "read",
+      true,
+      "scholar.google.com",
+      "aa27a118deeeed385a251a0a3eeadc560b1fef1538ecba30f11edd1355e632ef"
+    ],
+    "google-scholar/profile": [
+      "read",
+      true,
+      "scholar.google.com",
+      "a89b1eb0675221382fe2552bd2daee044104e7e03c9487cc9285eeedfb04c84b"
+    ],
+    "google-scholar/search": [
+      "read",
+      true,
+      "scholar.google.com",
+      "c9b3d3fa1eff89b5f8a1358bf74081a1d1eb0d44f142ec59f22b1a074c1d5a06"
+    ],
+    "jd/add-cart": [
+      "write",
+      true,
+      "item.jd.com",
+      "b87e3a76398340f9314dcf450eb7430e34bc25220209c3910a7d6ae8ab022c6a"
+    ],
+    "jd/cart": [
+      "read",
+      true,
+      "cart.jd.com",
+      "c51d5ac907ff3c6f067cad8dc58fddfc65428fc3e748726ef8ba8b875e6e1f49"
+    ],
+    "jd/detail": [
+      "read",
+      true,
+      "item.jd.com",
+      "98ba44940b7dc895fa2f6802d2cbd7bb2a0c2bbb54e2898dad4984226578106c"
+    ],
+    "jd/item": [
+      "read",
+      true,
+      "item.jd.com",
+      "0c6c26348a4971cf7b65266f74519bb4bb7314768c78675aeb19357f77a882e7"
+    ],
+    "jd/login": [
+      "write",
+      true,
+      "jd.com",
+      "90b691669de9b903076d0f45d1e2c834ffbf8d3ba8d7605e3b4871dda2b523c4"
+    ],
+    "jd/reviews": [
+      "read",
+      true,
+      "item.jd.com",
+      "866461d2c6d99bc2129df92934bec740a759f6dfff25b99e93dd8fcd1b6034ab"
+    ],
+    "jd/search": [
+      "read",
+      true,
+      "search.jd.com",
+      "38ce57753f0b0e65e33f3886f606e5e23f27ec394b932bfb6e4eb91b4b72e724"
+    ],
+    "jd/whoami": [
+      "read",
+      true,
+      "jd.com",
+      "70f79bc740420d207bcd0ed408bfe5373cb283a05fd8594896ba90ce73ac8795"
+    ],
+    "ohpm/dependents": [
+      "read",
+      false,
+      "ohpm.openharmony.cn",
+      "31fdf94588edb51f56d8c14871b6563ed500d2adc1bf534be402e8238380a174"
+    ],
+    "ohpm/keywords": [
+      "read",
+      false,
+      "ohpm.openharmony.cn",
+      "3f021185abc36e07dbc1a01010f615701646a15eb27bf245f87e0bf5dc08c55a"
+    ],
+    "ohpm/package": [
+      "read",
+      false,
+      "ohpm.openharmony.cn",
+      "e425e633c6e4aae19b43fe79d94634653987fb42ee064a885c29f1cb44c3c3cd"
+    ],
+    "ohpm/search": [
+      "read",
+      false,
+      "ohpm.openharmony.cn",
+      "452823f53372c37a34e630ba00bfdfc629fe544f3ba332e2428709655ad0598f"
+    ],
+    "pinduoduo/search": [
+      "read",
+      true,
+      "mobile.yangkeduo.com",
+      "049eb6356127bcfff2dbf8fbb0bc1caafcb18b1941c9a606e17fcd3f81aedd9c"
+    ],
+    "proton/inbox": [
+      "read",
+      true,
+      "mail.proton.me",
+      "cfc3616efec423ee17983e85726326a7118052d54963e746adb2bfc536669386"
+    ],
+    "proton/login": [
+      "write",
+      true,
+      "mail.proton.me",
+      "00f4d484e5acf06c76ece546363d1b19331492eb3be529a4ba002f25c8d85789"
+    ],
+    "proton/whoami": [
+      "read",
+      true,
+      "mail.proton.me",
+      "3bd06161a4c74022bb85c71e13f52c4b51e001fbd09bbf3f604a31fdfd188ecc"
+    ],
+    "reuters/article-detail": [
+      "read",
+      true,
+      "www.reuters.com",
+      "d4fe360228bcf29fcea17a276e079d0ff6a61deea24fc11d635b5f2ae66ae7f5"
+    ],
+    "reuters/login": [
+      "write",
+      true,
+      "reuters.com",
+      "bc9666be17fc508f3008279c5e963f8bed158b78309ae4d23b8b86effb25fe04"
+    ],
+    "reuters/search": [
+      "read",
+      true,
+      "www.reuters.com",
+      "48b92e56072ef9ca48dc72c187632e4faa1ea59ee26d2d6be29c1093870964cb"
+    ],
+    "reuters/whoami": [
+      "read",
+      true,
+      "reuters.com",
+      "96888e047bf396690704507586d8d12049042cc1efaf41136e8efdbd9d94bbe5"
+    ],
+    "taobao/add-cart": [
+      "write",
+      true,
+      "item.taobao.com",
+      "42c66815f010e672603371cec728557ac5770ec9ec402c74d9c65bf47b1db9b6"
+    ],
+    "taobao/cart": [
+      "read",
+      true,
+      "cart.taobao.com",
+      "984cf731febbeb03bddd7b0a20e528201922ffb159637bfe1390b7f9816e1002"
+    ],
+    "taobao/detail": [
+      "read",
+      true,
+      "item.taobao.com",
+      "e658669e4afed25ee944f7bda66b6aa6b155158020c94f4a542f87d095ad76cb"
+    ],
+    "taobao/login": [
+      "write",
+      true,
+      "taobao.com",
+      "1e9babc6df561029947c1d3ece0e999d64da7bbfdd6e773686e21530a802aeed"
+    ],
+    "taobao/reviews": [
+      "read",
+      true,
+      "item.taobao.com",
+      "d9ee83d358a107de6fa46b20381c173c9acbcaf257d03aea7b20413bb0139f27"
+    ],
+    "taobao/search": [
+      "read",
+      true,
+      "s.taobao.com",
+      "ea08cea5ad46c5ec27afdaf070b77712071fd09f7ce64f819768ef9dca9f5dca"
+    ],
+    "taobao/sku": [
+      "read",
+      true,
+      "item.taobao.com",
+      "0cc48c0d3e2dec8f68743d7041fc60f9d4535eed3a422c5558be0f0b90a589bc"
+    ],
+    "taobao/whoami": [
+      "read",
+      true,
+      "taobao.com",
+      "597926d70db9f5c00c70f37f6c1585b84f2ca9752d9b1a9d1de41f464206d078"
+    ],
+    "twitter/list-members": [
+      "read",
+      true,
+      "x.com",
+      "2e59bab280cffe3931df00ed7953f5b5f465b743c28f0a5f0f787202941f248e"
+    ],
+    "twitter/post-thread": [
+      "write",
+      true,
+      "x.com",
+      "dfc8d65f2bafb265549af5b8a38253b42eeb4d24efbb80550450009d4e4114b4"
+    ],
+    "wechat-channels/login": [
+      "write",
+      true,
+      "channels.weixin.qq.com",
+      "0defe0ab2e0da7be90b3ddfc9e762963e8093bb15d3dae2bbc553a887462242a"
+    ],
+    "wechat-channels/publish": [
+      "write",
+      true,
+      "channels.weixin.qq.com",
+      "97cce07ddc3296648fe9854c2c755db2e4eabdf58b439bc35583f53396cc8ca3"
+    ],
+    "wechat-channels/whoami": [
+      "read",
+      true,
+      "channels.weixin.qq.com",
+      "ea3e753d02cc902b0d9c3982ab26aa6bf9cbee6438e685a4b764767746ed24f7"
+    ],
+    "weibo/comments": [
+      "read",
+      true,
+      "weibo.com",
+      "58ad972c9bcd72f40582c875418cdea9b4c96e13e2fa8a277b9916d31402e281"
+    ],
+    "weibo/delete": [
+      "write",
+      true,
+      "weibo.com",
+      "5b418008acbc4edc4c5eee0f929434ccbba3e6ee14b3e3b9688a85e61831be86"
+    ],
+    "weibo/favorites": [
+      "read",
+      true,
+      "weibo.com",
+      "2a68e9c93575991d88037aac4bfb419de7aa56c0a2cde8d2a5d757e70773ceab"
+    ],
+    "weibo/feed": [
+      "read",
+      true,
+      "weibo.com",
+      "5140c01c2a38364238164fc98f5ab3bab72fe42df014a2d450378badbe17d19b"
+    ],
+    "weibo/hot": [
+      "read",
+      true,
+      "weibo.com",
+      "a1bd5b6017fa07ad79586664f0d4ad8b567c3571a9e7f8908b3ae677a9feb7bf"
+    ],
+    "weibo/login": [
+      "write",
+      true,
+      "weibo.com",
+      "304979a736463f8af98624c8300ee26cf606d8877904bf805ba1db542f72a720"
+    ],
+    "weibo/me": [
+      "read",
+      true,
+      "weibo.com",
+      "ec1f60563e387f2e3540ec4507533267419f40a4ccec1611b6c3e61827d0708b"
+    ],
+    "weibo/post": [
+      "read",
+      true,
+      "weibo.com",
+      "8f486534f8e459ce17048d85140c32de668b6bb718f1852fbd57ae6d37fbb630"
+    ],
+    "weibo/publish": [
+      "write",
+      true,
+      "weibo.com",
+      "a54791d890698123fe6c984f25e98ebf9afc350a394c8a900e6e715d34955d33"
+    ],
+    "weibo/search": [
+      "read",
+      true,
+      "weibo.com",
+      "88446b9a05f012bc0af6017951b30e8bf3b4bc1a2fa9ca501a15ccd0173dd99a"
+    ],
+    "weibo/user": [
+      "read",
+      true,
+      "weibo.com",
+      "b6161527f3c6a3dde142c23c5f5d83526caa4db038f6c4e0688afb736f42ede2"
+    ],
+    "weibo/user-posts": [
+      "read",
+      true,
+      "weibo.com",
+      "4925d1bc9ffc5bac64e369abc23c16c2964a96fa48b618e4b0a9cf567fbf806f"
+    ],
+    "weibo/whoami": [
+      "read",
+      true,
+      "weibo.com",
+      "1b7eacd6dc3bf8e99e1070ce64cbac0699bb3decd27aeeb108b731ece700516e"
+    ],
+    "weixin/create-draft": [
+      "write",
+      true,
+      "mp.weixin.qq.com",
+      "44ead9f8bde59dc1d1f8553360cdb01aac0d532e2102a446f69a60114d34702e"
+    ],
+    "weixin/create-sticker": [
+      "write",
+      true,
+      "mp.weixin.qq.com",
+      "cafb6fac8a816d46d8d05241d34fd154c5897fc8f4f85cc172dfa8f12609043e"
+    ],
+    "weixin/download": [
+      "read",
+      true,
+      "mp.weixin.qq.com",
+      "b04ddea39c9be6bce761d1467aba96802c112581ebb827e9b01760891d72a1e4"
+    ],
+    "weixin/drafts": [
+      "read",
+      true,
+      "mp.weixin.qq.com",
+      "a4d5932008483398e4f2d68a8a2850d5c96bef9da2cb238505f7b3ae6dec8177"
+    ],
+    "weixin/search": [
+      "read",
+      true,
+      "www.sogou.com",
+      "9c721b4cc61f36dbb8435efdc0fe3553ce4d3135acb72395ee3cb9725a30c897"
+    ],
+    "xianyu/chat": [
+      "write",
+      true,
+      "www.goofish.com",
+      "8091d5e90c684cc0226f50bd731c14fcee73440354581b4c1e1ce1adc3c57ea4"
+    ],
+    "xianyu/inbox": [
+      "read",
+      true,
+      "www.goofish.com",
+      "a910c42f3ce877a40e3d9ff6e59d3f9d6c9b7f55ec9e81f19e7b4e0535c942bb"
+    ],
+    "xianyu/item": [
+      "read",
+      true,
+      "www.goofish.com",
+      "fcb95f9dfafff8dbdd5fd0d48b730ebb6d1a7e9f3c22ae08a894a6f79dd6723d"
+    ],
+    "xianyu/login": [
+      "write",
+      true,
+      "goofish.com",
+      "32f6328ad4ab1b026fc0d2c1e6042b8b54593ad7ca6ee2ea919cd17dcf57cca4"
+    ],
+    "xianyu/messages": [
+      "read",
+      true,
+      "www.goofish.com",
+      "432d23a9afab88b1fb3c37b4d7f96644af1ba7e08c4d90baf759c81d6d1b668c"
+    ],
+    "xianyu/publish": [
+      "write",
+      true,
+      "www.goofish.com",
+      "df5dacaa023550e4d01b4a812934b0a88dadced4b18ee2dd1fb26f6ec7716adc"
+    ],
+    "xianyu/reply": [
+      "write",
+      true,
+      "www.goofish.com",
+      "aef262c96a2ebad0aad30dd932db8c10fafb27624f68720f78db499cfd0906da"
+    ],
+    "xianyu/search": [
+      "read",
+      true,
+      "www.goofish.com",
+      "f68ec73d2d4b4b784968338939e1b4245520261d267c7100c9515bd0efafb2c6"
+    ],
+    "xianyu/whoami": [
+      "read",
+      true,
+      "goofish.com",
+      "6aa5c077c3020d5905592bcb2bee484f82d1e2969c50712a29f6d82460ba8478"
+    ],
+    "xiaohongshu/ask": [
+      "write",
+      true,
+      "www.xiaohongshu.com",
+      "9ac9dd60c130d79f54745a6d3736ca9e3a34e1615fbb2a0d1b3c3c62fccd29f0"
+    ],
+    "xiaohongshu/comment": [
+      "write",
+      true,
+      "www.xiaohongshu.com",
+      "ae0d2bca174f518d3d908bea02699f5ce49f42392579f13631c0813a882dca59"
+    ],
+    "xiaohongshu/comment-delete": [
+      "write",
+      true,
+      "www.xiaohongshu.com",
+      "dcd07e7364c8b7d84364f66b8c8b638beff8dc281a9b4f4bd0d89cd964383f20"
+    ],
+    "xiaohongshu/comments": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "4885c762c67a7d559de1460dce436be9bfd7b9f43fa8fa55ae814201af0a8d79"
+    ],
+    "xiaohongshu/creator-note-detail": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "5e7aca2eb3a9f944cab8bb8e582b142f88e251510a5090219e7dfc87ce0e4cb8"
+    ],
+    "xiaohongshu/creator-notes": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "efb57f9e070e193a273902c90e17610bf901b1b48cb4017e0b189776f7d89493"
+    ],
+    "xiaohongshu/creator-notes-summary": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "96881051936a6bb2ac6956ff01a99e2324f3135e14f1513b1bad21aacd00e4d2"
+    ],
+    "xiaohongshu/creator-profile": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "69f1068ee5b389187d6965a6a07e264d5a1ddf75731ffe8c8198e67a0f995962"
+    ],
+    "xiaohongshu/creator-stats": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "2c69a6d5fbfdc3da14e15b7c7c190ead683e95362c9052c053231854b2ddf8d6"
+    ],
+    "xiaohongshu/delete-note": [
+      "write",
+      true,
+      "creator.xiaohongshu.com",
+      "52a883b6bd9f8824128cc85f4e7e3f46c6e15f2eb2d249b0154bf3cd3fa1febb"
+    ],
+    "xiaohongshu/download": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "5aefcd0519ac0d4295123aa25bef5940e7286394656c461312dec0f054091b16"
+    ],
+    "xiaohongshu/draft-clear": [
+      "write",
+      true,
+      "creator.xiaohongshu.com",
+      "563c5f82b8cc4bd9a4049145c96f9fcc77bdab74dcf23e9559fdebe8392a06c1"
+    ],
+    "xiaohongshu/draft-delete": [
+      "write",
+      true,
+      "creator.xiaohongshu.com",
+      "783678845f4c37ed0ed2212e60e0b041fc40fb306d6f3ab308080c725b1a179f"
+    ],
+    "xiaohongshu/draft-open": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "876470a087861429ad1046bb42b6c855fb7ee04ca25df9d428acf63e43ee8fd4"
+    ],
+    "xiaohongshu/drafts": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "55b75aa0df8ba064882b15ef8cdc9dd0abefd990f95c3168291ed66d5033066f"
+    ],
+    "xiaohongshu/feed": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "552b333cef2eb1672ef15c55f88bbd138511de29498f0e09e6a4cc0d0cfb4307"
+    ],
+    "xiaohongshu/follow": [
+      "write",
+      true,
+      "www.xiaohongshu.com",
+      "67ad69a6a8bc55ef5c915de5f0842bb88fdf0f98aa7509e021c03298e5ab269b"
+    ],
+    "xiaohongshu/liked": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "6cbe2c36f081e803de51687e38b0c8e49c70cb988f873df1b4a9b8ad5b8b6f11"
+    ],
+    "xiaohongshu/login": [
+      "write",
+      true,
+      "creator.xiaohongshu.com",
+      "1f5cc569cc7b0728141596b3dd2440c17d9f86afe62e553876fd8036060aea74"
+    ],
+    "xiaohongshu/note": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "b42bd1017a3e1f8fbcf4f16c07dc7023b97aef421206901a98c699f1b929e7d6"
+    ],
+    "xiaohongshu/notifications": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "b9bf3e334df3824714ce2b62f38f47cfc3dc5766131f4ea6197b165d073467fb"
+    ],
+    "xiaohongshu/publish": [
+      "write",
+      true,
+      "creator.xiaohongshu.com",
+      "b2bbfaac6cdf30e11210a4091f78f645f1ca17238bdfef41b617f7743d7820df"
+    ],
+    "xiaohongshu/saved": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "6280d8e223f089018c1769f85cd7c3b761e35a1e5054c5c7284cf67edeba7ba5"
+    ],
+    "xiaohongshu/search": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "d449cf558a0603bb16186d38447a8ac87494e7c0cd75de9ba17e7ee43ec6d2b2"
+    ],
+    "xiaohongshu/unfollow": [
+      "write",
+      true,
+      "www.xiaohongshu.com",
+      "591930e335b82916718c255b2676e226ea0cd1bb558903428a070644c76436a2"
+    ],
+    "xiaohongshu/user": [
+      "read",
+      true,
+      "www.xiaohongshu.com",
+      "31c0e42b71f9bace17d88b56634268eef3b0ab4466cf51e99facfe05a98bf875"
+    ],
+    "xiaohongshu/whoami": [
+      "read",
+      true,
+      "creator.xiaohongshu.com",
+      "b5cdd77fa4f2addfc652c7557984ed0125fe06acbc0f74407a0aca0a647eb3e6"
+    ],
+    "youtube/comment": [
+      "write",
+      true,
+      "www.youtube.com",
+      "4c65d6dbdab86ca15311828985ea0f069e38e5e52ccdf368fbed890853a15899"
+    ]
+  },
+  "hashes": {
+    "LICENSE": "0210b8b66cf00358242cb921ba2be3a46dfe0190159b1b952388a3880ce1ff54",
+    "alibaba1688.js": "1f15f2fd9cd338b123ffc997a9e99cccfabf411d3353d0a174d9a3f0411c9da5",
+    "article.js": "9cc250699184ea0f862bcb671abea1466ed057ea773881e42248c37a94f61c12",
+    "bbc.js": "8cea6ceb6d73dceffdd66f7d8b370e046a6e4f55c11d133b506da6f1eb965826",
+    "bloomberg.js": "7c19d5468231cd74b91ab7deadba41a209c74e32f2fe54e9ce75c537ab471382",
+    "catalog.ts": "0df5541271dfcdd39b4bf2b4b81196a0bc810e104f3361b7c04f558839665bbd",
+    "clis/1688/assets.js": "5d2e115d249e984ca68f27c9c0b5c38910f4f23f8095509cb26d304c451e3ef0",
+    "clis/1688/auth.js": "6316a199ab8a82ab71576a43c6bff0be7c75105e41a41df3fe7307291d73ceac",
+    "clis/1688/download.js": "240673492daf9d67c72f9e1aa9b9fcce5fc73e4695bb33f7c29bea2393e61e30",
+    "clis/1688/item.js": "e2e71324518c98b78818052a24b0f12637929d084102c57a7d0b6093cecf60d4",
+    "clis/1688/search.js": "1470d470b00de5cf1357afbb0b3cd0255612bd90604c123523bc4c4b40b1179d",
+    "clis/1688/shared.js": "72add86da7c78843c21f00ba2e40695590c3ff759fb93cb6ab4869dbb7e40d74",
+    "clis/1688/store.js": "d80ffaf3e2f201db099db1606e55349d86778b84e1fcca6891cf686d0cce9d40",
+    "clis/36kr/article.js": "ef467468253f5da8464a09baab8b6502cddf7160c1ce6d5b9e691b1722746aed",
+    "clis/36kr/hot.js": "a757f45fe8a868fa82a1c1fa008f81000be906083484d709a84cb51e9950afef",
+    "clis/36kr/news.js": "196d5616ec63b0764d59b8ee5de500075141ae350256e5d194de4051dadc4c4a",
+    "clis/36kr/search.js": "1c12158d394897b4b4901648a99b748909ab3d1e1b2a2ec7e31615f393e88ca7",
+    "clis/_shared/browser-errors.js": "8fb8ecbcec50b963cb65d9744ba47da738d2b4bd8ad32ab69ee805484b10f1ef",
+    "clis/_shared/common.js": "0d70b3b99d9e03aae3bf476d8f5ca21435018b62fb4936d6d40fa6febe5155f5",
+    "clis/_shared/composer.js": "429e9f7440bc195175ea85599540e7738d0a5c7376b60e4e5acea19d6a40484c",
+    "clis/_shared/decimal-id.js": "c091e8bfc83e59b63bdf39a12d76b1e942798d99561482cdc361fb25ec12dc38",
+    "clis/_shared/search-adapter.js": "e3d77ac024970330244d753cc526cfc24f9edb5c0947acab0b6749355fb6f381",
+    "clis/_shared/site-auth.js": "b4f53847fcd8a319fdd0c56898c90e52bfd0ea18823cb863653cbd2ff5dd6a08",
+    "clis/bbc/news.js": "cee76a8518ce4d73b2901d29e2e5cf98c78b82f83360ee5a7f16f2188d258541",
+    "clis/bbc/topic.js": "768f7d4dcc24b4f0295cc78cccf90a5be082cee9dfadb6413f2e26a63e8312d2",
+    "clis/bbc/utils.js": "c228192b2477881ecbb99baa0e27abcc1b8a851a596e99f2b4e5ac3fe33b75eb",
+    "clis/bloomberg/businessweek.js": "395537c4a8d5aed1b186ffefacb1c79ea4d046fd9f867bcb970893572efe725b",
+    "clis/bloomberg/crypto.js": "c986cba47a8614383b3a35619474407f74487f946a2f82a75510faaac525675d",
+    "clis/bloomberg/economics.js": "461a7ab2cb46c972ea1f9c040d9de32e9a7a68e23b45e1cd198305629f535237",
+    "clis/bloomberg/feeds.js": "5e1bf8e109580072bf24bfaac5733805f4803e5d7e9f071ae9a3beb642860476",
+    "clis/bloomberg/green.js": "c90b5eb8c30e06cd2e82d5f297da9c7e4f828406748697cb8d35698c450b89d5",
+    "clis/bloomberg/industries.js": "8348f497aff489fbe39b7f8720069a0dcbcc7a01f342439af2e16da9772e4c15",
+    "clis/bloomberg/main.js": "7810d2e63f0d35cd421feadf4306df02495cc8e71e416754830ace4bbbe77f80",
+    "clis/bloomberg/markets.js": "58a3f403aa1a366f2c516de647e9fda2c19fd1e5ce6c6af73275df101419cbde",
+    "clis/bloomberg/news.js": "41335b252795d9e70748eb34ddc8a564af593e99338fb59e8da24962ebece61c",
+    "clis/bloomberg/opinions.js": "dfeb0ad77a270ac97456df4a3b17ccd9dc1682425376caa2f050051e51ab8d97",
+    "clis/bloomberg/politics.js": "5c888f96993491a875e7d9a4b5c59c114107ef530aa9504f8cbbde0a2537aa61",
+    "clis/bloomberg/pursuits.js": "4b9330b20c3411f8901d390004343ddc75adc2ef2cd056099a89b63e7980bfe1",
+    "clis/bloomberg/tech.js": "7067dcdc197b967af8b3acabbcaac68d9b723e565cdfbcc50f7d8fbf9361c6ad",
+    "clis/bloomberg/utils.js": "48907a9c884a5ec22d262a2bfa25be158672d03b37a5daf96b6f34ac36e50f2d",
+    "clis/douyin/_shared/browser-fetch.js": "06a481354d6fab51b20a2c4c5b32e510808c1c10da8188189259082b89842921",
+    "clis/douyin/_shared/creation-id.js": "7764baf7e84773233a9ae1881b5dd6f5be49cf24dd4e8d02524beb2d0087973a",
+    "clis/douyin/_shared/evaluate-result.js": "e83d57918fda3f1b39e7b58b462415dc91451eaea4c325b509bf59f43a3f5c6d",
+    "clis/douyin/_shared/imagex-upload.js": "5034c3475bed5f6aba09586de0a56f09ee443021c12712b317eba2fadd4de3c9",
+    "clis/douyin/_shared/public-api.js": "4c8140adb5f4a3c7b8e5946d614241c719d494f6bb5f5546c72125f272fd1606",
+    "clis/douyin/_shared/text-extra.js": "4caa2e8660eba04115476ee212deaa7ac578271e3df18c4513295b9c15fca3dd",
+    "clis/douyin/_shared/timing.js": "4bdc8fc4f64015253c884540e473d780bad4f97823e9ed91dff4fe83773b905b",
+    "clis/douyin/_shared/tos-upload.js": "798b279100f465a9add48329df7a479955921fec891b72cbbe62bb0424cf4caa",
+    "clis/douyin/_shared/vod-upload.js": "8030db92de71acce559e8ba4c1d89d93846e7bcf8c8f2c470def958283cf3c3c",
+    "clis/douyin/activities.js": "1b1f58e820c216992bbc911c842194fc087f0d5fb2ed35bf1c9dc00104e269de",
+    "clis/douyin/auth.js": "13b55401b009a6fc93900aba18f8bd8f4471ef2e04eef7ba606808252e2d8f07",
+    "clis/douyin/collections.js": "dc970dee2dba08d241b9fe14e0e88103f1c713f7dd20f3ffdc5e21369c819e69",
+    "clis/douyin/delete.js": "49469d70131c5934b7ae636bcef7d7208dcf2b30a85c18288f1e21a7d9dab978",
+    "clis/douyin/detail.LICENSE": "fd5c0a7fd23782b2835070f7902c1469c63bf1d9fc3eb58523e088dba1672e6b",
+    "clis/douyin/detail.js": "3262fac62fdb9703c1aac36cfdd54bce76bbb4b5d1f11c0f4f75da6521c16e95",
+    "clis/douyin/draft.js": "0c8ed69da26112788c51d6e9d558eb511cd8b5c9bbcd1b32c8f0600822e09731",
+    "clis/douyin/drafts.js": "c0fda6aec116d9b8ba19957fd6d541b34eaffa1959ad86f9ec13ec5c91524ad9",
+    "clis/douyin/hashtag.js": "7952fb0240669b86d1b5b254fddc0758797677df0830047ca5e7a6ed565f86ad",
+    "clis/douyin/location.js": "f8637006996174d8830bb299d5ccb18c0fe589964ebf77bf0865cea3d39b8712",
+    "clis/douyin/profile.js": "4d4c7a090dd84479961f31a17a6761db363f9a313a90569ac647347242cb9f53",
+    "clis/douyin/publish.js": "72eec50095bdeff8e695b30b148fe0622f981f69d2808c0f592ed033ce09478d",
+    "clis/douyin/search.js": "28c508c4bb80282858e036ba2c3b57c91de8651293d2c12234c3486fe535fbe1",
+    "clis/douyin/stats.js": "baac5cff947d7848bca84303de8c1cfcd75a24b488e64f1c644fa04eec388aba",
+    "clis/douyin/update.js": "407f58aea77dfb29a78480fc6dad255fcae9b16af9ba98c041ec5b9eced6c1ec",
+    "clis/douyin/user-videos.js": "eafc333eac08d050aeeee049fd440efca5508abe2f9cbc10f3fe5d1153be921c",
+    "clis/douyin/videos.js": "0eaf44d4ce9ebb257fa0747f116647d99a9a53ae21bc5a7c9e89223815ccc249",
+    "clis/duckduckgo/search.js": "ca6ce98dc49db19c75843aba4a2e5c1d21885d227a789c899b056da00d70ebe8",
+    "clis/duckduckgo/suggest.js": "4d5ab6665af8f75769a4e1e8b3e335576355751b4b15544322eb3c13bc8e393d",
+    "clis/google-scholar/cite.js": "62a9d033033c5541dc61063cf3554373f8e86d408b5cd417b476d8a846cb4d12",
+    "clis/google-scholar/profile.js": "a09b48e22df1f4731cd58ef45c880d99f7081b6721515ead9186268fa225a890",
+    "clis/google-scholar/search.js": "5513958d5e8f9d03ff1760ceb8c21130006fed7b34fa08efe6cb0fe8edb41468",
+    "clis/google/images.js": "b6093f4e10ffa76775b918a088e617a54f482b2e0608ecf8705bba326c253595",
+    "clis/google/news.js": "47ab8c9a458528f57c6c743c8fbf7a88ed848fbf3c57117c19197fb030977d75",
+    "clis/google/search.js": "f455502b5a7140a787d5eda19f6fb2bd71a07f4d26c33c009e20765dbbc4930e",
+    "clis/google/suggest.js": "dcaa23fe3ec995ae3c0237e0c970c54703b9fe4987d9e61bee149e29ae8f513c",
+    "clis/google/trends.js": "0a0bbd1a024e519546b0aed19d413999420763391b1da5f2eab4da6ef1f13dec",
+    "clis/google/utils.js": "caeb9e822d2dc913761dae8b50fb8fc49790db93aed1f23ea9a42dff5b23fad3",
+    "clis/jd/add-cart.js": "53c577569f4d2a222290fa6513f9de4723a6dcf8636ac29c145336fe6f25a932",
+    "clis/jd/auth.js": "fbeb128f30bbe159503e6b3573c86369b9fcf00afb42458c6f6081cb5f7de63b",
+    "clis/jd/cart.js": "b6f5885f70782fb106ecb4cf8466bc0811c94ff13ab1a261058b26f38dd87ad4",
+    "clis/jd/detail.js": "7be0102b500674c7c2c378c19a77640b1be78bc1c0c11b83359899cad0bab9e7",
+    "clis/jd/item.js": "e137673d8d2a56cd1d33de998265e218a5fffe345a82ef5e0f682cae17947bf8",
+    "clis/jd/page-state.js": "b6aa9f000a47c24d45a61749fc234bed29b4504cb81da55c1c548bb02383871a",
+    "clis/jd/reviews.js": "74e99ff5d8ad31aefc54326ced3da286d188c0541d2fa6d7283d6fc196bc957e",
+    "clis/jd/search.js": "f477ecf59d472146c46f277cf3c97b07b205785bb65cdc20bd9852a0711038b0",
+    "clis/ohpm/dependents.js": "0213b407c6df62410bcc8a0b736ad178d435aee8711b550fb9ff21f71afcb7bb",
+    "clis/ohpm/keywords.js": "d702441a50c7fa90e89603c78db22b522ab3e87dc2b9c4ef90fdb0d83dac6412",
+    "clis/ohpm/package.js": "a4e0a0951f14097b58962caf8f9f419d9e127ac912ae39d58b7818a955973a59",
+    "clis/ohpm/search.js": "96ab36d9ee7e8c24aacb69081fc06886ffa08d524105489a1f0f9b334dc65e26",
+    "clis/ohpm/utils.js": "8e7dfacfba61cb5c2358cb1cdb9b31802b5ec029870e9c7d7d4c469b118a1f19",
+    "clis/pinduoduo/search.js": "5dd982849c15753b4c8ed4c2f18c4423495e0eadf41a1f56b957a17306d2f600",
+    "clis/proton/helpers.js": "371a75bd9074c47293e09659520647d324cb7d5a88d2ccb9a5a4763980cd4288",
+    "clis/proton/inbox.js": "4aa2776c7989910498f2d61492df80a58b4ecbdfd097a74e92f22746a4b3b8c1",
+    "clis/proton/login.js": "a6f2e544abfdeb5e4ebac89e6afe4388b2bea385c49ca632b64be8a85baf15b4",
+    "clis/proton/whoami.js": "5947fd973f2165e7d7d897756cd7674e27a65031043c1600be92aa4c186c6e94",
+    "clis/reuters/article-detail.js": "eb94caff8d978e1c7bd5cc5a10f2c80270ed46467b50af4fa22ca0262afa37c3",
+    "clis/reuters/auth.js": "1f476c9594e60fc9410e430969043c28206fa3b3420533059083f6885b699270",
+    "clis/reuters/search.js": "018f93bc3f244db973a5e807327d04529363b4f6c8c12d9f98d333a52930785b",
+    "clis/reuters/utils.js": "55af72c502994f8551e9a2550162adc91e2efe781cf7561fc671bc08792b29fd",
+    "clis/taobao/add-cart.js": "bb01f9bf904f4970fa3c620b63743f6ca2a062d19b193c4a40e7f612428b00f4",
+    "clis/taobao/auth.js": "771219ed232f85e3fb59984377f9f03e3ce3129c5d158eb92ebeb6ddb2f02ccd",
+    "clis/taobao/cart-action.js": "3bede009f991ad029018a1b4a067d2697f5b8417fce8b4664940110baaf78e9c",
+    "clis/taobao/cart.js": "900fb88ead509d10224082bc5f68237da8e5f2981b2a29b35e193174364db728",
+    "clis/taobao/detail.js": "14dcd2defa9a0f80af87cfdb26d9e38ce4868064edeb2e36810964eb084d5db4",
+    "clis/taobao/page-state.js": "04e3e4abd4d57ebff29664d3828a4af407436b80c335920c716ebf946dfbb794",
+    "clis/taobao/product.js": "dfb30f58a0735d66816f42ef7ef877957fb63847c0075393ff27710130261107",
+    "clis/taobao/reviews.js": "96ab4664ad49637dfd4cd365d1cec8b8ccd79a23d73412f3b20bf13ba96c985d",
+    "clis/taobao/search.js": "a748fe066f461b6aab9b8256e45e8ab1cca5d87f8ee589fa6c0edb16cef442de",
+    "clis/taobao/sku.js": "30b291dab68aae832e228acb1f61b3567a91ef9a6111ff4759e1dd2812a3b56f",
+    "clis/twitter/composer.js": "5ffb5210af808e9b99e6a8e44f0be6ddd039aa99a90c6a9187d0ac5d4a0f7b46",
+    "clis/twitter/list-members.js": "8bdfdb3501a5d2997f4f149e92f448d4c933e95945ad5f1afea182e7230d0a0a",
+    "clis/twitter/post-thread.js": "96610d9cdaa8a439785cd2974c79b4a6262b2d975ea008806f5b6df636dc0d04",
+    "clis/twitter/shared.js": "ed02535b01ea4239004e6ba62cb0305574332436ad8e5a0548c86d5afcbb5426",
+    "clis/twitter/utils.js": "12a873bbd66e21f01b6ef2deefd2cd8b89ecf5912a99b013c0b5bdb8773410a0",
+    "clis/wechat-channels/auth.js": "87273b45899f69ad523ccb3474b328cc2f915d0c2891900a78dbaceaa9ed2958",
+    "clis/wechat-channels/publish.js": "433407ff46b7652b92c61d2da4ac75b52b7c9b8965918ac81c701ea982109dd3",
+    "clis/weibo/auth.js": "a67993a6302b445465ab09a1e2eaf0048b41f373b235801c07198ce9de263c07",
+    "clis/weibo/comments.js": "f2b9bb520ace7e3f530e0af09fb45ad251795ff1d61be93e96ecc4a8330f709c",
+    "clis/weibo/delete.js": "866a54ed27988df25d0d0499a58820246915f05af3d2c613ac9df7f022ca0113",
+    "clis/weibo/favorites.js": "2b448ab42a1d32cde9b7f0ae2a52df496cc423a0003b3c6801451b12b21945cd",
+    "clis/weibo/feed.js": "2238731cec91aeff28ba7c2ea9ab25b382af69f1f424b70f85a2a4e3b3cb0ad7",
+    "clis/weibo/hot.js": "7620f20c15956b9823f5a31968c3e07d47a0cadd62ce29815f943375b53cc1cb",
+    "clis/weibo/me.js": "99461e63852a18c2a4440c61e85aad6e5f97d9886797fa5ef817da6d8c1d1ba3",
+    "clis/weibo/post.js": "a47e4144934005a8c15b598e6ba4adbee4cfd9118d2571b75222ea1ed6346c57",
+    "clis/weibo/publish.js": "be019693778d246010bb49d46c3160219130dd1dc05606c5e342b41da2af2c3f",
+    "clis/weibo/search.js": "0156bc86cda823b780e57416b94bba446130777c1c3c921845da5389c5f09f38",
+    "clis/weibo/user-posts.js": "6e406fd15cf0bcfcd188179445549e793e9ae102209da3bde8d4fe7912bd98e1",
+    "clis/weibo/user.js": "1707d64c298265817a270b09996ccfbe24f55b001dabafff4fbdd58366b207d2",
+    "clis/weibo/utils.js": "3b8e7077369b89042924bdeb981af2e133f5b308ca4d26ca80b29f41fbcad69d",
+    "clis/weixin/create-draft.js": "75814f315e90bc193e50014ceb28d75a1eae1544aedcaef3b56ecb7404f1d568",
+    "clis/weixin/create-sticker.js": "0335c7d8be0d1f5482f8f831175d5e044608f3e08eb76a52d7e2f323e8c02452",
+    "clis/weixin/download.js": "fc9958a23f2b1d4d460c3a720f3c85e7c551b06eb254ddd5950f4b97765756c8",
+    "clis/weixin/drafts.js": "23c1ed53b94f3dabd6f416751176c24fec9f018bc86e8f2957a3e392709c7e27",
+    "clis/weixin/search.js": "292f1322c210a2dd17c0c7ba0581544ce3f751093dd88e93d868f8ad8a750367",
+    "clis/xianyu/auth.js": "2df5fac85218b4f5ce0b45d2519281f89993c0d48b3d6718041a6cc17400aca4",
+    "clis/xianyu/chat.js": "8c3a80d9cf4d619d7f4722bb9a0a30b8cc4006f5f1282f8ef395481c79fbb4a2",
+    "clis/xianyu/im.js": "a89bfef47855b65231aec3b71985e57fc91b240671a260d155b4bbac252a17c6",
+    "clis/xianyu/inbox.js": "43e5d6f9109898277333b3acd0fca5d2c9591ed0342f59784871adb7d68a8088",
+    "clis/xianyu/item.js": "bff303f425ca3591133c46cc76086705dde675e0dbb6e41f50db13f04192bda8",
+    "clis/xianyu/messages.js": "d1612d6099d388ce260e9f0920a970929511e54c31d0f707e10c674f48a57c27",
+    "clis/xianyu/publish.js": "7f6c2e5e52be121414ec989581df86bb0525d1244ba4760ef434b0b13e95cc07",
+    "clis/xianyu/reply.js": "b5a59b16805e66eed19d2ad6a6aaaaa2ace5ed1ee6b78ffef06da9411607d603",
+    "clis/xianyu/search.js": "0946ee3b745c4afbf45c779e6029cd5d147d8f937b149535bf28224c91584bb4",
+    "clis/xianyu/utils.js": "9c96e43065c941becbb7f626507be4b29ef807ff418e9a6e6429fd1c04c0800b",
+    "clis/xiaohongshu/ask.js": "85b22fd4b81cfbe4e51fadd1b8d5bc33fb04e30fa19cd1d3e38f3052e680ffb9",
+    "clis/xiaohongshu/auth.js": "e5e681a74e014a574583ad7f05d603ec54b161620578eca53055d63527ac24ef",
+    "clis/xiaohongshu/collection-helpers.js": "71862f181eb03dd09d0abb6510d58a19bae18ee9c664219dc9585358ff810d29",
+    "clis/xiaohongshu/comment-delete.js": "a67b3b87321373e5c5369b24fadff30f3be0fc3468a472404581fdd1d2005a97",
+    "clis/xiaohongshu/comment-helpers.js": "fa04a6831c771017702ceb5ffd71c2d113eebb400abc692f88801331e454dee1",
+    "clis/xiaohongshu/comment.js": "90f67a696d6022f66c77cd2ab470a6c4f77396908c01d208942cffd21d647d1e",
+    "clis/xiaohongshu/comments.js": "60fa996f7b12589ae753ebb200aa485ef7268a6b0f975ca50eea0bb496f3df00",
+    "clis/xiaohongshu/creator-capture.js": "a3c3f399006bbc08db150be86066d27b81ef06f637f6203100d614fa3c8bf4e7",
+    "clis/xiaohongshu/creator-note-detail.js": "6aa9cc8e28e4219ab2b104167d595859bdd459823f056089dcb68d8f34584eec",
+    "clis/xiaohongshu/creator-notes-summary.js": "34374dd3fa2a806c45df5c350e23d9b9773acadf2a0fb13c85811767b7fffd0e",
+    "clis/xiaohongshu/creator-notes.js": "fa8361dd8baa119f51780d7e447d9a9625caacacb0a58ed7cbe48f5580624350",
+    "clis/xiaohongshu/creator-profile.js": "2a438a8af9b8681b87dad620a664c8b7bb36135e0396be676f7bf09b66a1dd06",
+    "clis/xiaohongshu/creator-stats.js": "b311197c451fa6cfe5674d56f41b2324a24423743154114f9b561401efadea21",
+    "clis/xiaohongshu/delete-note.js": "2e8cf8ed57d59608569d2ca5b963b00f1c8e103abe4e7b243ea426bce92fc848",
+    "clis/xiaohongshu/download.js": "ec7bb2c3fe1a92e0081d80e1abef64220f59b9c3226e236f0877e7689cf319c7",
+    "clis/xiaohongshu/draft-clear.js": "f0fad9bb9db3087678e28a1d7d6d11bf7f4aae580756f75bd47a66623b56f0be",
+    "clis/xiaohongshu/draft-delete.js": "c56f51565f94d0787bbf67947bc2dae3495b4d9dcebb2e3666d047e64750afc4",
+    "clis/xiaohongshu/draft-open.js": "8f7cde2b1f008a2d8138e531d1d802a03140388555ea92a09f575ac524642b8f",
+    "clis/xiaohongshu/draft-utils.js": "e3931a5133273b72d3f11a09706763223388fd97372ad6984307ba115622f3b0",
+    "clis/xiaohongshu/drafts.js": "6f1133c29c0f8584aabcf68a3f98780e3e1b064f9cb9789219e924f27d9a50a6",
+    "clis/xiaohongshu/feed.js": "8416e4c73a11a3bf0a96de37d361699ecf8468307a0f8616a814729edfd9d9aa",
+    "clis/xiaohongshu/follow.js": "a71ae049458615e2b8d2ccb58db6b07bbf591673463f7b6467487978fdcaa573",
+    "clis/xiaohongshu/liked.js": "c3c22564617869705648f96ef569bc84e01ca2fff20af700b9642470a5756f82",
+    "clis/xiaohongshu/note-helpers.js": "b83fed31da7a5770cab7b48eb35668274b3b39d1226ee9f63f8588c560730ead",
+    "clis/xiaohongshu/note-media.js": "9253f180d813b8816b1e29e52315efa80bf7afeb2214da97c6ac5d58b16841ad",
+    "clis/xiaohongshu/note.js": "dc78eb1e770796cb095c21d922b00314bbd7d71973e6a1b1e1a7539e6fbcee8f",
+    "clis/xiaohongshu/notifications.js": "1262c0172fabc45aa21ae65643d19e242856062e73caf0377a95cf94914000a3",
+    "clis/xiaohongshu/pinia-helpers.js": "c2b7639c4ddc2cd078a01eb62c66c0c37548b7b3fd5aac3c631ac53a36c68686",
+    "clis/xiaohongshu/publish.js": "acf6ef6a4aaee411cba180857952a787622d4f511d32cfb521fd21f06923288a",
+    "clis/xiaohongshu/risk-control.js": "28ee221f475d12ce21afa63fb370112638a2862195602f405a865ee4a1ac845d",
+    "clis/xiaohongshu/saved.js": "c69f484e82b016a07ac699d3622236b8e0d2440826ff497f1ddbabb97137a2c7",
+    "clis/xiaohongshu/search.js": "a424f135192c77175b5178ffa9d834de2f1cc629ae24ac87ad01b473cf6f7fad",
+    "clis/xiaohongshu/shared.js": "e9da217bba97c8b44a6fb13b9f99bfbced8ede979305c1b3fc13f34f2e991411",
+    "clis/xiaohongshu/unfollow.js": "e2968d6a1bc6cf541206b00447b69b12a80b13a903d03a24db5599fa37855eae",
+    "clis/xiaohongshu/user-helpers.js": "876aff8fee49fc26c4f5f6cf43501d617d4815e6cf4e9521929953f0c78f09a6",
+    "clis/xiaohongshu/user.js": "21c6f99a32170e30e7a2478018fc3408d75faf8012d03a97afb9ad39209840ca",
+    "clis/youtube/comment.js": "ac7c609bbad30981650e2f4b5107269b937eed1d8771531c66c33ebf114f17e6",
+    "clis/youtube/utils.js": "f5e77dae7f3fadaf49299908e5b54d232b5e8f0f60170dbf39d592a8238a940a",
+    "douyin.js": "63bcc09687fb323f376549b7401f2c572f735473213f58fb23ca4ecb249424fb",
+    "duckduckgo.js": "0eb82b3fda2b3215708f4bcee61aebba53892bd8411952eb3d4a601ec1ec4a1d",
+    "engine.d.ts": "44313fd076aa878638868fbc496a35ac9d685e2eb83247a9f60a5c3f277e927a",
+    "engine.js": "efe8323dee3e5f121d2eedc26d9189f2a7b9b612f1a093d8a05ee0b95fab1636",
+    "google.js": "5f0c3ea22dc556d2b9051bc6dc85e085c899dca0dd0fb3652ca056d05ec7d1d3",
+    "googleScholar.js": "be7995375d40016c395bd122b451e0963aba683f782357089996485a7bb07666",
+    "jd.js": "d34d55c617d620e66d3cca32c04c957bf81885db2f66b6adefb45bcef3ba70ce",
+    "kr36.js": "5ac3435174589cc9dc60a48db4c19ef4c90ea3911cf777d0388d1e6f85774797",
+    "loaders.d.ts": "fb21f049a9ce5abd116f96ab585c3dfa7e4ad8c960c3064e2bba4e8d10d15603",
+    "loaders.js": "f4d0b04639189c3c03448d44b5fdd5539e7bdbfa1be976cb247d830101bffea2",
+    "manifest.d.ts": "5d54f6aa511834f9b2806df2370748120e0da1e720e88a4c341cc2bc95183396",
+    "manifest.js": "b7eb687c5382d43d459df6304c3d9134e6a34f00381151de4a0510c8d84050bb",
+    "media.js": "2097c4177727d5157f7f1e9b67d565d7b8e82b4d705551fdf842673a23c3f13d",
+    "ohpm.js": "d7d76f8f6ca2f0465058aeac8a5396402c4e15ef38f4bdca75283e244848fbdd",
+    "package.json": "7a26404568308623306444c00de32bafc88fdd3eb42367f49490b2004d84a63d",
+    "pinduoduo.js": "1407df7c0486bb7b4c701a62b255606d1777d229da03b37d4ebab2b4b1c4cef2",
+    "proton.js": "6cd7ab47d6c7fc1cc026b9732e7da3959f3748313cda10c5bb92d326fff9e318",
+    "reuters.js": "f95456d99fc14f73db175a455e3040450d501e5657ff592bd9b2e9829d4721e4",
+    "taobao.js": "be5989517b8d040cc23edb624ed367899a4a2a46f4c31131014f4b90e2345b5e",
+    "twitter.js": "6d3da26928104a33112a479846520a04bbdb11c3cae2fbf528df325d5bbf59d3",
+    "wechatChannels.js": "0878ea0ef88862c1fcf48ca32d09466d1212e94e25481ceb46d753aef814284d",
+    "weibo.js": "c654840cc6af85d30fe45c65ca159e43fe11f6a1c21fe31ac4aad79d341d5f63",
+    "weixin.js": "3ced67b78657bff8bc6b40ecbeef3e0ee919673fe1fedc0121f25c2b3df95005",
+    "xianyu.js": "a821cc58ca22a17d18293b30419b260f36e84a218aee0fc5248d880370519ec4",
+    "xiaohongshu.js": "86e91abdfd4ae161902ae131846ae9233db02fd678a332be13c145fdaa70b442",
+    "youtube.js": "708c29f0bc9a60564f65bc4c04862eaa129c042117231f28da2e6981f1a7cdca"
+  }
+}

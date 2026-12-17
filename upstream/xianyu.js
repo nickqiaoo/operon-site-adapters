@@ -1,0 +1,8 @@
+import "./clis/xianyu/chat.js"
+import "./clis/xianyu/inbox.js"
+import "./clis/xianyu/item.js"
+import "./clis/xianyu/auth.js"
+import "./clis/xianyu/messages.js"
+import "./clis/xianyu/publish.js"
+import "./clis/xianyu/reply.js"
+import "./clis/xianyu/search.js"

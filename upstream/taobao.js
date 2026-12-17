@@ -1,0 +1,7 @@
+import "./clis/taobao/add-cart.js"
+import "./clis/taobao/cart.js"
+import "./clis/taobao/detail.js"
+import "./clis/taobao/auth.js"
+import "./clis/taobao/reviews.js"
+import "./clis/taobao/search.js"
+import "./clis/taobao/sku.js"
