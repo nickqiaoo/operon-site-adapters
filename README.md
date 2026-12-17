@@ -18,7 +18,7 @@ Use Node 24 and run `npm ci`, `npm run typecheck`, `npm test` and `npm run build
 
 - Run `npm run sync` to propose an update or pass `-- --ref <commit>` to select one.
 - Run `npm run sync -- --locked --check` to reproduce the pin. Add `--source /path/to/OpenCLI` to work offline.
-- Review the diff including permissions, all new writes, browser methods, network and file access. Patch conflicts require human review. The weekly workflow proposes a branch and PR when repository permissions allow it. It cannot sign releases.
+- Review the diff including permissions, all new writes, browser methods, network and file access. Patch conflicts require human review. The weekly workflow pushes a review branch and includes a link to create a PR in its job summary. It cannot sign releases.
 
 ## Signed distribution
 
