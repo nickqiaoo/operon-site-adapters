@@ -1,10 +1,10 @@
 {
   "manifest": {
     "protocol": 1,
-    "version": "0.2.1",
-    "revision": "c40ea6979933351e276c2e20cfa0523df3a68290",
-    "module": "1195ed4afb448438eaacb4e114039b5d15d6c421c40b58946628b17b13e2c249",
-    "skill": "cb40a132eef1ddc316f15becdc32a7c51df10c4ac40c3355dbc39945819a1fc7"
+    "version": "0.3.0",
+    "revision": "1fd6ac2545d926bce6c8bf06150101d7e6b342c9",
+    "module": "82432892f55bc2e46ba5ffa0c4e2e402320c26307c1af4530c5b0654a765886f",
+    "skill": "a3e8f1950adc7923bbc6e8d37eac23f989a2e5c0f940a9d9af8f5bb0379b824e"
   },
-  "signature": "M1LtKoO/QrYZk1pjxFgHHNdTrXfWREFp21NH1GE4RhKv1fFFPvdDKy2cmZzATC1YhHOvLCWzynQ9HAmZUHGSBg=="
+  "signature": "Uwj5VLdPCu40mYsiBGFwh+2tJC0ZgLvccUi7vRV7nw1J+URDi+LByoCHbhTVZptwMdFypb0NoTxSfjNbcLq4AQ=="
 }

@@ -47,6 +47,13 @@ globalThis.siteBrowser = await agent.browsers.get("iab");
 Pass `browser: globalThis.siteBrowser` to browser functions. Do not use the host CLI or copy cookies.
 No command may claim an unrelated tab. For login, let the user enter credentials in the selected browser.
 
+## Finding commands
+
+Use `siteAdapters.help("twitter/post")` or `siteAdapters.run("twitter/post", { text })` for an original OpenCLI command.
+The full upstream catalog and aliases are available. For overlapping read names, use the slash form for the upstream contract.
+Check the current catalog before saying a function is missing. Site-specific API credentials, external media tools or a signed-in browser may be needed.
+Do not ask for secrets in the conversation.
+
 ## Writes
 
 Check the exact arguments with `siteAdapters.help(id)`. Without `execute`, writes return a preview.
@@ -72,7 +79,7 @@ nodeRepl.write(siteAdapters.guide("xiaohongshu"));
 ## Bundled sites
 
 <!-- generated-sites -->
-alibaba1688, kr36, bbc, bloomberg, douyin, duckduckgo, google, googleScholar, jd, ohpm, pinduoduo, proton, reuters, taobao, twitter, wechatChannels, weibo, weixin, xianyu, xiaohongshu, youtube
+rail12306, alibaba1688, onePointThreeAcres, kr36, job51, aibase, amazon, applePodcasts, archive, arxiv, autohome, baiduScholar, band, barchart, bbc, bilibili, binance, bloomberg, bluesky, booking, boss, brave, chaoxing, chatgpt, chess, claude, cnki, coingecko, confluence, coupang, crates, ctrip, dblp, deepseek, defillama, devto, dianping, dictionary, dockerhub, dongchedi, douban, doubao, douyin, dribbble, duckduckgo, eastmoney, endoflife, facebook, flathub, flomo, gemini, geogebra, gitee, github, githubTrending, gmail, google, googleScholar, goproxy, govLaw, govPolicy, grok, guazi, hackernews, hf, hltv, homebrew, huodongxing, hupu, imdb, indeed, instagram, jd, jianyu, jike, jimeng, jira, juejin, ke, kimi, lesswrong, lichess, linkedin, linkedinLearning, linuxDo, lobsters, maimai, manus, maven, mdn, medium, mercury, midjourney, minimax, mubu, notebooklm, nowcoder, npm, nuget, nvd, oeis, ohpm, ones, openalex, openfda, openreview, osv, packagist, paperreview, pinduoduo, pinterest, pixiv, powerchina, producthunt, proton, pubmed, pypi, quark, qwen, reddit, rednote, restCountries, reuters, rfc, rubygems, semanticscholar, sinablog, sinafinance, slock, smzdm, spotify, stackoverflow, steam, substack, suno, taobao, tdx, ths, tieba, tiktok, toutiao, trip, tvmaze, twitter, uisdc, uiverse, upwork, v2ex, wanfang, web, wechatChannels, weibo, weixin, weread, wereadOfficial, wikidata, wikipedia, wttr, xianyu, xiaoe, xiaohongshu, xiaoyuzhou, xueqiu, yahoo, yahooFinance, yollomi, youdao, youtube, yuanbao, zhihu, zlibrary, zsxq
 <!-- /generated-sites -->
 
 ## What to call
@@ -89,6 +96,8 @@ alibaba1688, kr36, bbc, bloomberg, douyin, duckduckgo, google, googleScholar, jd
 | Zhihu question with answers, one answer, its comments | `zhihu.question({id})` `zhihu.answerDetail({id})` `zhihu.answerComments({id})` | yes |
 | Zhihu user profile and content | `zhihu.user({user})` `zhihu.userAnswers({user})` `zhihu.userArticles({user})` `zhihu.pins({user})` `zhihu.followers({user})` `zhihu.following({user})` `zhihu.collections()` | yes |
 | Twitter/X search, a user's tweets, a thread | `twitter.search({query})` `twitter.tweets({username})` `twitter.thread({url})` | yes |
+| Twitter/X post, reply, quote, thread | `twitter.post({text})` `twitter.reply({url, text})` `twitter.quote({url, text})` `twitter.postThread({text})` | yes |
+| Xiaohongshu post, save draft, comment | `xiaohongshu.publish({title, content, images, draft})` `xiaohongshu.comment({note, text})` | yes |
 | Twitter/X trends, profile, home timeline | `twitter.trending()` `twitter.profile({username})` `twitter.timeline()` | yes |
 | Reddit subreddit / search / a user | `reddit.subreddit({name})` `reddit.search({query})` `reddit.userPosts({username})` `reddit.userComments({username})` `reddit.subredditInfo({name})` | yes |
 | Reddit feeds and my account | `reddit.hot()` `reddit.frontpage()` `reddit.popular()` `reddit.home()` `reddit.saved()` `reddit.upvoted()` `reddit.subscribed()` `reddit.whoami()` | yes |
@@ -108,7 +117,7 @@ defaults, ask instead of guessing:
 ```js
 nodeRepl.write(siteAdapters.help("zhihu.question"));
 nodeRepl.write(JSON.stringify(siteAdapters.search("小红书"), null, 2));
-nodeRepl.write(JSON.stringify(siteAdapters.list(), null, 2));
+nodeRepl.write(siteAdapters.list().filter(c => c.site === "twitter").map(c => c.id));
 ```
 
 ## Errors
